@@ -1,5 +1,6 @@
 // Grava o vídeo de demonstração do LumiLauncher a partir do preview (só dados de exemplo).
-// Uso: node demo/record.mjs <url da pasta> <saída.mp4> <en|pt>   ex.: node demo/record.mjs file://$PWD demo/lumilauncher-demo-en.mp4 en
+// Uso: node demo/record.mjs <url da pasta> <saída.mp4> <en|pt> [black]   ex.: node demo/record.mjs file://$PWD demo/lumilauncher-demo-en.mp4 en
+// "black" grava a versão da introdução do app (fundo preto); depois reduzir pra 540x960 em onboarding/demo-<idioma>.mp4
 // Precisa de: chromium e ffmpeg no PATH, Node 22+ (WebSocket nativo).
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync, mkdirSync } from 'node:fs';
@@ -9,6 +10,7 @@ import { join } from 'node:path';
 const BASE = process.argv[2] || 'http://localhost:8765';
 const OUT = process.argv[3] || 'lumilauncher-demo.mp4';
 const LANG = process.argv[4] || 'en';
+const BLACK = process.argv[5] === 'black'; // versão da introdução do app: fundo preto, sem moldura de celular
 // legendas e o que é digitado, nos dois idiomas do vídeo
 const TXT = {
   en: { intro: '<b>LumiLauncher</b> — a minimalist launcher in the windows phone style', accent: 'tap the clock to pick an <b>accent color</b>',
@@ -66,6 +68,7 @@ const STAGE = `(() => {
   addEventListener('pointerup',()=>d.classList.remove('on'),true);
   window.cap=t=>{ c.style.opacity=0; setTimeout(()=>{ c.innerHTML=t; c.style.opacity=t?1:0; },250); };
   document.querySelector('.phone').style.transform='scale(1.12)'; document.querySelector('.phone').style.marginTop='-40px';
+  if(${BLACK}){ document.body.style.background='#000'; Object.assign(document.querySelector('.phone').style, {borderColor:'#000', boxShadow:'none'}); }
 })()`;
 
 // ---- dedo de mentira: eventos de mouse reais (aciona tilt, segurar, deslizar) ----

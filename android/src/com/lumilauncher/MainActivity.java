@@ -66,6 +66,7 @@ public class MainActivity extends Activity {
         });
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false); // vídeo da introdução toca sozinho (sem som)
         s.setDomStorageEnabled(true); // favoritos, notas e cor ficam no localStorage
         web.addJavascriptInterface(new Bridge(), "Android");
         web.loadUrl("file:///android_asset/index.html");

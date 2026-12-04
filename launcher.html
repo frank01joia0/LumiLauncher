@@ -151,6 +151,7 @@
   .ob-langs li { font-family:var(--light); font-weight:300; font-size:24px; padding:5px 0; cursor:pointer; }
   .ob-langs li small { font-family:var(--regular); font-size:13px; color:var(--dim); margin-left:8px; }
   .ob-langs li.on { color:var(--accent); }
+  .ob-video { flex:1; min-height:0; width:100%; object-fit:contain; margin:0 0 12px; }
   .ob-bar { margin-top:auto; display:flex; justify-content:flex-end; gap:8px; }
   .phone.onboarding .toast { z-index:9; bottom:96px; } /* aviso acima dos botões da introdução */
   .jump button { aspect-ratio:1; border:0; background:var(--accent); color:#fff; font-family:var(--light); font-weight:300; font-size:30px; display:flex; align-items:flex-end; padding:0 8px 6px; cursor:pointer; }
@@ -242,6 +243,11 @@
       <p class="ob-text" data-t="ob_hello1"></p>
       <p class="ob-text" data-t="ob_hello2"></p>
       <div class="ob-bar"><button class="btn" data-next data-t="start"></button></div>
+    </section>
+    <section class="ob-page" data-page="demo">
+      <div class="ob-title" data-t="ob_demo"></div>
+      <video class="ob-video" id="ob-video" muted playsinline preload="none"></video>
+      <div class="ob-bar"><button class="btn" id="ob-demo-btn" data-t="skip"></button></div>
     </section>
     <section class="ob-page">
       <div class="ob-title" data-t="ob_color"></div>
@@ -758,7 +764,7 @@ tick(); setInterval(tick,10000);
 const pages=[...document.querySelectorAll('.ob-page')];
 let ob=0, obBusy=false, demoRoles={home:true, dialer:false, sms:false};
 const onboarding=()=>$('phone').classList.contains('onboarding');
-function obShow(i){ pages.forEach((p,j)=>p.classList.toggle('on', j===i)); ob=i; $('ob-step').textContent=`LumiLauncher · ${t('step', {i:i+1, n:pages.length})}`; if(pages[i].dataset.page==='roles') renderRoles(); if(pages[i].dataset.page==='lang') renderLangs(); }
+function obShow(i){ pages.forEach((p,j)=>p.classList.toggle('on', j===i)); ob=i; $('ob-step').textContent=`LumiLauncher · ${t('step', {i:i+1, n:pages.length})}`; if(pages[i].dataset.page==='roles') renderRoles(); if(pages[i].dataset.page==='lang') renderLangs(); playDemo(pages[i].dataset.page==='demo'); }
 async function obGo(i){
   if(obBusy || i<0 || i>=pages.length || i===ob) return;
   obBusy=true; const fwd=i>ob;
@@ -773,7 +779,7 @@ function startOnboarding(){
 }
 async function endOnboarding(){
   await play(parts(pages[ob]), 'fwdOut');
-  store.set('onboarded', true); $('phone').classList.remove('onboarding'); clearAnims(); layer(); onShow();
+  store.set('onboarded', true); playDemo(false); $('phone').classList.remove('onboarding'); clearAnims(); layer(); onShow();
 }
 function renderRoles(){
   const r=has('roles') ? JSON.parse(Android.roles()) : demoRoles;
@@ -791,6 +797,17 @@ $('ob-roles-btn').onclick=()=>{
   if(has('askRoles')) return Android.askRoles(); // o Android pergunta um por um; a lista atualiza quando volta
   demoRoles={home:true, dialer:true, sms:true}; renderRoles(); toast(t('demo_roles'));
 };
+// vídeo de demonstração: inglês, ou português se o launcher estiver em português; dá pra pular
+function playDemo(on){
+  const v=$('ob-video'), b=$('ob-demo-btn');
+  if(!on) return v.pause();
+  const src=`onboarding/demo-${L==='pt' ? 'pt' : 'en'}.mp4`;
+  if(v.getAttribute('src')!==src) v.setAttribute('src', src);
+  b.dataset.t='skip'; b.textContent=t('skip');
+  v.currentTime=0; v.play().catch(()=>{});
+}
+$('ob-video').onended=()=>{ const b=$('ob-demo-btn'); b.dataset.t='next'; b.textContent=t('next'); };
+$('ob-demo-btn').onclick=()=>obGo(ob+1);
 pages.forEach(p=>p.querySelector('[data-next]')?.addEventListener('click', ()=>obGo(ob+1)));
 $('ob-done').onclick=endOnboarding;
 $('replay').onclick=()=>{ pick(false); startOnboarding(); };

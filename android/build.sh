@@ -9,7 +9,7 @@ KS="$HOME/.android/debug.keystore"
 
 rm -rf build && mkdir -p build/classes build/assets
 cp ../launcher.html build/assets/index.html && cp ../call.html ../i18n.js build/assets/
-cp -r ../fonts build/assets/
+cp -r ../fonts ../onboarding build/assets/
 
 "$BT/aapt2" compile --dir res -o build/res.zip
 "$BT/aapt2" link -o build/base.apk -I "$JAR" --manifest AndroidManifest.xml -A build/assets build/res.zip \
