@@ -1,0 +1,767 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LumiLauncher</title>
+<style>
+  /* Selawik: substituta livre (OFL) do Segoe UI, feita pela Microsoft — vai junto no APK */
+  @font-face { font-family:Selawik; font-weight:300; src:url(fonts/selawkl.woff2) format("woff2"); }
+  @font-face { font-family:Selawik; font-weight:350; src:url(fonts/selawksl.woff2) format("woff2"); }
+  @font-face { font-family:Selawik; font-weight:400; src:url(fonts/selawk.woff2) format("woff2"); }
+  @font-face { font-family:Selawik; font-weight:600; src:url(fonts/selawksb.woff2) format("woff2"); }
+  :root { --bg:#000; --fg:#fff; --dim:#8a8a8a; --accent:#1ba1e2;
+          --light:Selawik,"Segoe UI Light",sans-serif;
+          --regular:Selawik,"Segoe UI",sans-serif; }
+  body { margin:0; min-height:100vh; display:grid; place-items:center; background:#1c1c1f; font-family:var(--regular); }
+  .phone { width:360px; height:760px; border-radius:44px; background:var(--bg); color:var(--fg);
+           border:10px solid #111; box-shadow:0 30px 80px #0008; position:relative; overflow:hidden; }
+  .screen { position:absolute; inset:0; padding:56px 28px 28px; display:flex; flex-direction:column; }
+  .status { position:absolute; top:14px; left:28px; right:28px; display:flex; justify-content:space-between; font-size:12px; color:var(--dim); z-index:3; }
+  .clock { font-family:var(--light); font-size:84px; font-weight:300; letter-spacing:-3px; line-height:1; cursor:pointer; }
+  .date { color:var(--dim); margin-top:6px; font-size:16px; text-transform:lowercase; }
+  .fav { margin:auto 0; list-style:none; padding:0; }
+  .fav li { font-family:var(--light); font-weight:300; font-size:34px; padding:6px 0; cursor:pointer; transition:color .15s; }
+  .fav li:hover, .all li:hover { color:var(--accent); }
+  .hint { color:var(--dim); font-size:13px; cursor:pointer; text-transform:lowercase; }
+  .hint b { color:var(--accent); font-weight:600; }
+  /* telas trocam com o "turnstile" do Windows Phone (JS); aqui só quem aparece */
+  .drawer { display:none; background:var(--bg); z-index:1; }
+  .phone.open .drawer { display:flex; }
+  .title { font-family:var(--light); font-weight:300; font-size:48px; letter-spacing:-1px; margin:0 0 8px; }
+  .search { background:#fff2; border:2px solid transparent; color:var(--fg); font-size:18px; padding:8px 10px; outline:none; font-family:var(--regular); }
+  .search:focus { background:#fff; color:#000; border-color:var(--accent); }
+  .all { list-style:none; padding:0; margin:14px 0 0; overflow-y:auto; flex:1; scrollbar-width:none; }
+  .all li { font-family:var(--light); font-weight:300; font-size:22px; padding:6px 0; cursor:pointer; display:flex; align-items:center; gap:12px; transition:color .15s; }
+  /* ícone branco em cima do quadrado da cor de realce, como os tiles do WP; trocar a cor troca todos */
+  .all li::before { content:""; width:38px; height:38px; background:var(--ic, none) center/64% no-repeat, var(--accent); flex:none; }
+  .all li.noic::before { content:attr(data-l); display:flex; align-items:center; justify-content:center; color:#fff; font-family:var(--light); font-weight:300; font-size:24px; } /* sem ícone usável: a inicial */
+  .all li.letter { cursor:default; }
+  .all li.letter::before { display:none; }
+  .all li.letter span { width:38px; height:38px; border:2px solid var(--accent); box-sizing:border-box; color:var(--fg); font-family:var(--regular); font-size:18px; display:flex; align-items:end; padding:2px 5px; }
+  .all li.letter:hover { transform:none; color:inherit; }
+  /* seletor de realce */
+  .picker { position:absolute; inset:0; background:#000e; z-index:4; padding:70px 28px 28px; display:none; flex-direction:column; }
+  .phone.picking .picker { display:flex; }
+  .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:12px 0 20px; }
+  .grid button { aspect-ratio:1; border:3px solid transparent; cursor:pointer; padding:0; }
+  .grid button[aria-pressed=true] { border-color:#fff; }
+  .custom { display:flex; align-items:center; gap:12px; color:var(--dim); font-size:14px; }
+  .custom input { width:48px; height:48px; border:none; padding:0; background:none; cursor:pointer; }
+  /* apps embutidos (telefone, mensagens, notas): telas que entram por cima, com abas "pivot" do Windows Phone */
+  .app { display:none; z-index:2; background:var(--bg); padding-top:44px; }
+  .app.on { display:flex; }
+  .apptitle { font-size:13px; font-weight:600; letter-spacing:1px; text-transform:uppercase; }
+  .pivots { display:flex; gap:20px; white-space:nowrap; overflow:hidden; margin:2px 0 12px; }
+  .pivots span { font-family:var(--light); font-weight:300; font-size:46px; letter-spacing:-1px; color:#4a4a4a; cursor:pointer; }
+  .pivots span.on { color:var(--fg); }
+  .pane { display:none; flex:1; min-height:0; overflow-y:auto; flex-direction:column; scrollbar-width:none; }
+  .pane.on { display:flex; }
+  .rows { list-style:none; padding:0; margin:0; }
+  .rows li { padding:7px 0; cursor:pointer; }
+  .rows .t { font-family:var(--light); font-weight:300; font-size:24px; line-height:1.2; }
+  .rows .s { color:var(--dim); font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .rows .s.hot { color:var(--accent); }
+  .rows li:hover .t { color:var(--accent); }
+  .dial { font-family:var(--light); font-weight:300; font-size:40px; min-height:56px; text-align:center; overflow:hidden; white-space:nowrap; direction:rtl; }
+  .keys { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:auto; }
+  .keys button, .btn { border:0; color:var(--fg); cursor:pointer; font-family:var(--regular); }
+  .keys button { background:#1f1f1f; height:58px; font-family:var(--light); font-weight:300; font-size:28px; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1; }
+  .keys button small { font-family:var(--regular); font-size:10px; letter-spacing:1px; color:var(--dim); margin-top:3px; min-height:10px; }
+  .keys button:active { background:var(--accent); }
+  .wide { display:grid; grid-template-columns:3fr 1fr; gap:6px; margin-top:6px; }
+  .btn { background:var(--accent); height:50px; font-size:17px; padding:0 16px; }
+  .btn.ghost { background:#1f1f1f; }
+  .fab { position:absolute; right:28px; bottom:26px; width:48px; height:48px; border-radius:50%; border:2px solid var(--fg); background:var(--bg); color:var(--fg); font-size:26px; line-height:1; cursor:pointer; }
+  .bubbles { flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:22px; padding:12px 0; scrollbar-width:none; }
+  .b { max-width:80%; padding:8px 10px 6px; font-size:16px; position:relative; align-self:flex-start; background:var(--accent); overflow-wrap:anywhere; -webkit-user-select:text; user-select:text; }
+  .b::before { content:""; position:absolute; top:-12px; left:0; border-left:14px solid var(--accent); border-top:12px solid transparent; }
+  .b.out { align-self:flex-end; background:color-mix(in srgb, var(--accent) 55%, #000); }
+  .b.out::before { top:auto; bottom:-12px; left:auto; right:0; border-left:0; border-top:0; border-right:14px solid color-mix(in srgb, var(--accent) 55%, #000); border-bottom:12px solid transparent; }
+  .b small { display:block; font-size:11px; opacity:.75; margin-top:4px; }
+  .compose { display:flex; gap:6px; }
+  .compose .search { flex:1; min-width:0; }
+  .editor { flex:1; background:none; border:0; outline:none; resize:none; color:var(--fg); font-family:var(--light); font-weight:300; font-size:21px; line-height:1.4; padding:0; margin-top:10px; -webkit-user-select:text; user-select:text; }
+  .fav li.empty { font-size:18px; color:var(--dim); cursor:default; transform:none; }
+  .phone { touch-action:pan-y; } /* arrasto lateral fica com o JS (gaveta/abas); sem isso o toque cancela o gesto */
+  .phone, .phone * { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
+  .search { -webkit-user-select:text; user-select:text; }
+  /* dentro do APK: tela cheia, sem moldura nem barra de status falsa */
+  body.native { background:var(--bg); display:block; }
+  body.native .phone { width:100vw; height:100vh; height:100dvh; border:0; border-radius:0; box-shadow:none; }
+  body.native .status { display:none; }
+  body.native .screen { padding-top:36px; }
+  /* menu de segurar (branco, como no WP) com a tela ao fundo recuando */
+  .screen { transition:transform .2s cubic-bezier(.1,.9,.2,1); }
+  .phone.menuing .screen { transform:scale(.94); }
+  .scrim { position:absolute; inset:0; z-index:6; display:none; }
+  .menu { position:absolute; left:0; right:0; z-index:7; display:none; background:#fff; color:#000; padding:8px 28px; transform-origin:50% 0; }
+  .phone.menuing .scrim, .phone.menuing .menu { display:block; }
+  .menu button { display:block; width:100%; text-align:left; background:none; border:0; color:#000; font-family:var(--light); font-weight:300; font-size:24px; padding:9px 0; cursor:pointer; }
+  /* grade de letras pra pular na lista (toque num quadrado de letra) */
+  .jump { position:absolute; inset:0; z-index:6; background:rgba(0,0,0,.92); display:none; padding:64px 28px 28px; grid-template-columns:repeat(4,1fr); gap:8px; align-content:start; }
+  .phone.jumping .jump { display:grid; }
+  body.native .jump { padding-top:44px; }
+  /* ---- papel de parede: véu escuro (mais forte em cima e embaixo, onde ficam as barras do sistema) ---- */
+  body.wall.native { background:transparent; }
+  body.wall .phone { background:transparent; }
+  body.wall:not(.native) .phone { /* no preview, um papel de parede de exemplo */
+    background:radial-gradient(circle at 18% 22%, #3f7fd8 0, transparent 46%), radial-gradient(circle at 88% 64%, #d76d77 0, transparent 52%),
+               radial-gradient(circle at 30% 92%, #f2a65a 0, transparent 40%), linear-gradient(160deg, #18306a, #2a5298 55%, #6b3a6e); }
+  body.wall .home { background:linear-gradient(to bottom, rgba(0,0,0,.82) 0, rgba(0,0,0,.38) 16%, rgba(0,0,0,.32) 42%, rgba(0,0,0,.5) 72%, rgba(0,0,0,.82) 100%); }
+  body.wall .home .clock, body.wall .home .date, body.wall .fav li, body.wall .home .hint { text-shadow:0 1px 10px rgba(0,0,0,.55); }
+  body.wall .drawer, body.wall .app { background:rgba(0,0,0,.82); } /* o papel de parede aparece de leve atrás das listas */
+  /* liga/desliga no estilo Windows Phone */
+  .setting { display:flex; align-items:center; justify-content:space-between; margin-top:22px; cursor:pointer; }
+  .setting span { font-family:var(--light); font-weight:300; font-size:22px; }
+  .tog { width:60px; height:26px; border:2px solid var(--fg); box-sizing:border-box; position:relative; flex:none; }
+  .tog::before { content:""; position:absolute; inset:3px 18px 3px 3px; background:transparent; transition:background .15s; }
+  .tog::after { content:""; position:absolute; top:-2px; bottom:-2px; left:-2px; width:14px; background:var(--fg); transition:left .15s cubic-bezier(.1,.9,.2,1); }
+  .tog.on::before { background:var(--accent); }
+  .tog.on::after { left:44px; }
+  .pickwall { color:var(--dim); font-size:14px; margin-top:10px; cursor:pointer; }
+  .pickwall b { color:var(--accent); font-weight:600; }
+  /* ---- introdução (primeira abertura) ---- */
+  .onboard { position:absolute; inset:0; z-index:8; background:var(--bg); display:none; flex-direction:column; padding:56px 28px 28px; }
+  .phone.onboarding .onboard { display:flex; }
+  .phone.onboarding .screen { visibility:hidden !important; }
+  body.native .onboard { padding-top:36px; }
+  body.wall .onboard { background:rgba(0,0,0,.6); } /* dá pra ver o papel de parede enquanto escolhe */
+  .ob-page { display:none; flex:1; min-height:0; flex-direction:column; }
+  .ob-page.on { display:flex; }
+  .ob-title { font-family:var(--light); font-weight:300; font-size:58px; letter-spacing:-2px; line-height:1; margin:18px 0 16px; }
+  .ob-text { font-family:var(--light); font-weight:300; font-size:19px; line-height:1.4; color:#ddd; margin:0 0 12px; }
+  .ob-small { font-size:13px; color:var(--dim); line-height:1.4; }
+  .ob-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin:10px 0 4px; }
+  .ob-grid button { aspect-ratio:1; border:3px solid transparent; cursor:pointer; padding:0; }
+  .ob-grid button[aria-pressed=true] { border-color:#fff; }
+  .ob-roles { list-style:none; padding:0; margin:6px 0 14px; }
+  .ob-roles li { font-family:var(--light); font-weight:300; font-size:21px; padding:3px 0; display:flex; justify-content:space-between; }
+  .ob-roles li b { font-family:var(--regular); font-weight:400; font-size:16px; color:var(--dim); }
+  .ob-roles li b.ok { color:var(--accent); }
+  .ob-tips { list-style:none; padding:0; margin:4px 0; }
+  .ob-tips li { padding:7px 0; }
+  .ob-tips .t { font-family:var(--light); font-weight:300; font-size:22px; }
+  .ob-tips .s { color:var(--dim); font-size:14px; }
+  .ob-bar { margin-top:auto; display:flex; justify-content:flex-end; gap:8px; }
+  .phone.onboarding .toast { z-index:9; bottom:96px; } /* aviso acima dos botões da introdução */
+  .jump button { aspect-ratio:1; border:0; background:var(--accent); color:#fff; font-family:var(--light); font-weight:300; font-size:30px; display:flex; align-items:flex-end; padding:0 8px 6px; cursor:pointer; }
+  .jump button:disabled { background:#222; color:#555; cursor:default; }
+  .all li.letter { cursor:pointer; }
+  /* contador na tela inicial, como o número dos tiles */
+  .badge { font-family:var(--regular); font-size:18px; color:var(--accent); margin-left:10px; vertical-align:top; }
+  .toast { position:absolute; bottom:40px; left:28px; background:var(--accent); padding:8px 14px; font-size:14px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:5; }
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+  <div class="status"><span id="st">--:--</span><span>●●● 87%</span></div>
+
+  <div class="screen home">
+    <div class="clock" id="clock" title="toque pra mudar a cor">--:--</div>
+    <div class="date" id="date"></div>
+    <ul class="fav" id="fav"></ul>
+    <div class="hint" onclick="toggle(true)"><b>→</b> todos os apps</div>
+  </div>
+
+  <div class="screen drawer">
+    <div class="hint" onclick="toggle(false)" style="margin-bottom:8px"><b>←</b> voltar</div>
+    <h1 class="title">apps</h1>
+    <input class="search" id="q" placeholder="buscar" autocomplete="off">
+    <ul class="all" id="all"></ul>
+  </div>
+
+  <div class="screen app" id="app-telefone">
+    <div class="apptitle">telefone</div>
+    <div class="pivots"><span data-p="recentes">recentes</span><span data-p="contatos">contatos</span><span data-p="teclado">teclado</span></div>
+    <div class="pane" data-p="recentes"><ul class="rows" id="recents"></ul></div>
+    <div class="pane" data-p="contatos"><input class="search" id="cq" placeholder="buscar" autocomplete="off"><ul class="all" id="contacts"></ul></div>
+    <div class="pane" data-p="teclado">
+      <div class="dial" id="dial"></div>
+      <div class="keys" id="keys"></div>
+      <div class="wide"><button class="btn" onclick="call(dialNum)">ligar</button><button class="btn ghost" onclick="dialDel()" aria-label="apagar">⌫</button></div>
+    </div>
+  </div>
+
+  <div class="screen app" id="app-mensagens">
+    <div class="apptitle">mensagens</div>
+    <div class="pivots"><span data-p="conversas">conversas</span></div>
+    <div class="pane" data-p="conversas"><ul class="rows" id="threads"></ul></div>
+    <button class="fab" onclick="openThread(null)" aria-label="nova mensagem">+</button>
+  </div>
+
+  <div class="screen app" id="app-conversa">
+    <div class="apptitle">mensagens</div>
+    <h1 class="title" id="th-name"></h1>
+    <input class="search" id="th-to" placeholder="para: número" inputmode="tel" autocomplete="off">
+    <div class="bubbles" id="bubbles"></div>
+    <div class="compose"><input class="search" id="msg" placeholder="digite uma mensagem" autocomplete="off"><button class="btn" onclick="sendMsg()">enviar</button></div>
+  </div>
+
+  <div class="screen app" id="app-notas">
+    <div class="apptitle">notas</div>
+    <div class="pivots"><span data-p="todas">todas</span></div>
+    <div class="pane" data-p="todas"><ul class="rows" id="notes"></ul></div>
+    <button class="fab" onclick="openNote(null)" aria-label="nova nota">+</button>
+  </div>
+
+  <div class="screen app" id="app-nota">
+    <div class="apptitle" id="note-date">notas</div>
+    <textarea class="editor" id="editor" placeholder="escreva…"></textarea>
+  </div>
+
+  <div class="picker" id="picker">
+    <h1 class="title">cor de realce</h1>
+    <div class="grid" id="grid"></div>
+    <label class="custom"><input type="color" id="custom"> outra cor…</label>
+    <div class="setting wallset"><span>papel de parede</span><div class="tog walltog"></div></div>
+    <div class="pickwall"><b>→</b> escolher imagem</div>
+    <div class="pickwall" id="replay"><b>→</b> ver a introdução de novo</div>
+    <div class="hint" style="margin-top:auto" onclick="pick(false)"><b>←</b> pronto</div>
+  </div>
+
+  <div class="onboard" id="onboard">
+    <div class="apptitle" id="ob-step">LumiLauncher</div>
+    <section class="ob-page">
+      <div class="ob-title">olá.</div>
+      <p class="ob-text">este é o LumiLauncher: um launcher sem distrações, com o jeitão do windows phone.</p>
+      <p class="ob-text">só texto, uma cor e o que você realmente usa.</p>
+      <div class="ob-bar"><button class="btn" data-next>começar</button></div>
+    </section>
+    <section class="ob-page">
+      <div class="ob-title">sua cor</div>
+      <p class="ob-text">ela pinta os destaques, os ícones e os balões das mensagens.</p>
+      <div class="ob-grid" id="ob-grid"></div>
+      <p class="ob-small">dá pra trocar depois tocando no relógio.</p>
+      <div class="ob-bar"><button class="btn" data-next>próximo</button></div>
+    </section>
+    <section class="ob-page">
+      <div class="ob-title">papel de parede</div>
+      <p class="ob-text">mostre o papel de parede do celular por trás, com um véu escuro pro texto continuar legível.</p>
+      <div class="setting wallset"><span>papel de parede</span><div class="tog walltog"></div></div>
+      <div class="pickwall"><b>→</b> escolher imagem</div>
+      <div class="ob-bar"><button class="btn" data-next>próximo</button></div>
+    </section>
+    <section class="ob-page">
+      <div class="ob-title">telefone e mensagens</div>
+      <p class="ob-text">o LumiLauncher tem telefone, mensagens e notas embutidos. deixe ele como padrão pra cuidar também das ligações e dos sms.</p>
+      <ul class="ob-roles" id="ob-roles"></ul>
+      <p class="ob-small">se preferir, ele usa os apps que você já tem. ainda não abre mms (fotos e grupos por sms). dá pra mudar em configurações → apps padrão.</p>
+      <div class="ob-bar"><button class="btn ghost" data-next>agora não</button><button class="btn" id="ob-roles-btn">tornar padrão</button></div>
+    </section>
+    <section class="ob-page">
+      <div class="ob-title">do seu jeito</div>
+      <ul class="ob-tips">
+        <li><div class="t">deslize pro lado</div><div class="s">todos os apps, com busca</div></li>
+        <li><div class="t">segure um app</div><div class="s">fixar na tela inicial, informações, desinstalar</div></li>
+        <li><div class="t">toque numa letra</div><div class="s">pula direto pra ela na lista</div></li>
+        <li><div class="t">toque no relógio</div><div class="s">cor de realce e papel de parede</div></li>
+      </ul>
+      <div class="ob-bar"><button class="btn" id="ob-done">pronto</button></div>
+    </section>
+  </div>
+  <div class="scrim" id="scrim"></div>
+  <div class="menu" id="menu"></div>
+  <div class="jump" id="jump"></div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+const native = !!window.Android; // ponte Java do APK; sem ela é o preview no navegador
+if(native) document.body.classList.add('native');
+const DEMO = ["Câmera","Spotify","Mapas","Agenda","Banco","Calculadora","Chrome","Configurações","Drive","Fotos","Gmail","Instagram","Kindle","Relógio","Uber","WhatsApp","YouTube"];
+let apps = []; // {n: nome, k: "pacote/atividade"}
+const store = { get(k,d){ try{ return JSON.parse(localStorage.getItem(k)) ?? d; }catch{ return d; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch{} } };
+let favs = store.get('favs', null); // null = ainda não mexeu: usa os padrões abaixo
+// tela inicial padrão = a do preview; cada um casa por pacote (Google, Samsung, Xiaomi, AOSP) ou pelo nome
+const DEFAULTS = [
+  ["Telefone",  "lumi.telefone"],
+  ["Mensagens", "lumi.mensagens"],
+  ["Câmera",    "com.sec.android.app.camera com.google.android.GoogleCamera com.android.camera com.android.camera2"],
+  ["Spotify",   "com.spotify.music"],
+  ["Mapas",     "com.google.android.apps.maps"],
+  ["Notas",     "lumi.notas"],
+];
+// apps embutidos: aparecem na gaveta como qualquer outro, mas abrem dentro do LumiLauncher
+const INTERNAL = [{n:"Telefone", k:"lumi.telefone/app"}, {n:"Mensagens", k:"lumi.mensagens/app"}, {n:"Notas", k:"lumi.notas/app"}];
+// ícones: dos apps embutidos (desenhados aqui) e, no APK, a silhueta branca do ícone de cada app vinda do Java
+const glyph=d=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#fff"><path d="${d}"/></svg>`)}")`;
+const icons=new Map([
+  ["lumi.telefone/app", glyph("M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z")],
+  ["lumi.mensagens/app", glyph("M3 4h18v12H9l-6 5z")],
+  ["lumi.notas/app", glyph("M5 3h10l4 4v14H5zm3 7v1.5h8V10zm0 4v1.5h8V14zm0-8v1.5h5V6z")],
+]);
+const PERSON=glyph("M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5z");
+let iconQueue=[];
+function paintIcon(e, v){
+  if(v==='none'){ e.classList.add('noic'); e.dataset.l=e.textContent.trim()[0]||''; } else e.style.setProperty('--ic', v);
+}
+function setIcon(e, k){
+  if(icons.has(k)) return paintIcon(e, icons.get(k));
+  if(!has('icon')) return paintIcon(e, 'none');
+  iconQueue.push([e,k]); if(iconQueue.length===1) setTimeout(drainIcons, 0);
+}
+function drainIcons(){ // aos poucos, pra gaveta não travar na primeira vez
+  iconQueue.splice(0,8).forEach(([e,k])=>{
+    if(!icons.has(k)){ const [p,c]=k.split('/'); const d=Android.icon(p,c); icons.set(k, d ? `url("${d}")` : 'none'); }
+    paintIcon(e, icons.get(k));
+  });
+  if(iconQueue.length) setTimeout(drainIcons, 16);
+}
+// só entra o que está instalado; recalculado a cada abertura, então um app instalado depois aparece sozinho
+const homeFavs = () => favs ?? DEFAULTS.map(([n,p])=>(p.split(' ').map(pk=>apps.find(a=>a.k.startsWith(pk+'/'))).find(Boolean) ?? apps.find(a=>norm(a.n)===norm(n)))?.k).filter((k,i,l)=>k && l.indexOf(k)===i);
+// paleta de realce clássica do Windows Phone
+const accents = ["#a4c400","#60a917","#008a00","#00aba9","#1ba1e2","#0050ef","#6a00ff","#aa00ff","#f472d0","#d80073","#a20025","#e51400","#fa6800","#f0a30a","#e3c800","#825a2c","#6d8764","#647687","#76608a","#87794e"];
+const $ = id => document.getElementById(id);
+
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.style.opacity=1; clearTimeout(t._h); t._h=setTimeout(()=>t.style.opacity=0,1200); }
+function launch(a){
+  if(a.k.startsWith('lumi.')) return openApp(a.k.slice(5, a.k.indexOf('/')));
+  // a tela sai em feather antes do app abrir, como no WP
+  const g=gen;
+  play(parts(topScreen()), 'fwdOut').then(()=>{
+    if(g!==gen) return;
+    if(!native) { toast('abrindo '+a.n.toLowerCase()+'…'); return setTimeout(()=>{ clearAnims(); onShow(); }, 700); }
+    const [p,c]=a.k.split('/');
+    if(!Android.launch(p,c)) { clearAnims(); toast('não deu pra abrir'); return loadApps(); }
+    setTimeout(goHome,400); // ao voltar, cai na tela inicial (e onShow faz ela entrar girando)
+  });
+}
+function toggleFav(a){
+  favs = homeFavs(); // primeira edição congela os padrões como lista própria
+  const i=favs.indexOf(a.k);
+  if(i<0) favs.push(a.k); else favs.splice(i,1);
+  store.set('favs',favs); renderFav();
+  toast(i<0 ? 'fixado na tela inicial' : 'removido da tela inicial');
+}
+// toque e "segurar" (500ms) no mesmo elemento
+// ---- vibração e som ----
+// vibra em todo toque (o Java ignora no silencioso); no preview usa a vibração do navegador, se houver
+const buzz=k=>{ if(has('haptic')) Android.haptic(k); else navigator.vibrate?.(k==='long' ? 30 : 8); };
+document.addEventListener('pointerdown', e=>{ if(e.target.closest('li:not(.empty), button, .hint, .pivots span, #clock, input, textarea, .fab')) buzz('tick'); }, true);
+// tom DTMF do discador: no APK só toca com o som ligado; no preview é sintetizado
+let audio=null;
+function tone(k){
+  if(has('tone')) return Android.tone(k);
+  const F={1:[697,1209],2:[697,1336],3:[697,1477],4:[770,1209],5:[770,1336],6:[770,1477],7:[852,1209],8:[852,1336],9:[852,1477],'*':[941,1209],0:[941,1336],'#':[941,1477]}[k];
+  if(!F) return;
+  try{
+    audio ??= new AudioContext();
+    const g=audio.createGain(), t=audio.currentTime; g.gain.setValueAtTime(.08,t); g.gain.setTargetAtTime(0,t+.12,.02); g.connect(audio.destination);
+    F.forEach(f=>{ const o=audio.createOscillator(); o.frequency.value=f; o.connect(g); o.start(t); o.stop(t+.2); });
+  }catch{}
+}
+function press(e, tap, hold){
+  let t=null, held=false;
+  e.onpointerdown=()=>{ held=false; if(hold) t=setTimeout(()=>{ held=true; buzz('long'); hold(); },500); };
+  e.onpointerup=e.onpointerleave=e.onpointercancel=()=>clearTimeout(t);
+  e.onclick=()=>{ if(!held) tap(); };
+  e.oncontextmenu=ev=>ev.preventDefault();
+  return e;
+}
+// app: toque abre; segurar fixa/desafixa
+function li(a){ const e=document.createElement('li'); e.textContent=a.n.toLowerCase(); setIcon(e, a.k); return press(e, ()=>launch(a), ()=>appMenu(e, a)); }
+// linha de duas alturas (título fino + subtítulo cinza); textContent porque SMS e contatos vêm de fora
+function row(t, s, tap, hot, hold){
+  const e=document.createElement('li'), a=document.createElement('div'), b=document.createElement('div');
+  a.className='t'; a.textContent=t; b.className='s'+(hot?' hot':''); b.textContent=s; e.append(a,b);
+  return press(e, tap, hold && (()=>hold(e)));
+}
+// ---- menu de segurar ----
+function showMenu(el, items){
+  const m=$('menu'), ph=$('phone'), box=ph.getBoundingClientRect(), r=el.getBoundingClientRect();
+  m.replaceChildren(...items.map(([label, fn])=>{ const b=document.createElement('button'); b.textContent=label; b.onclick=()=>{ hideMenu(); fn(); }; return b; }));
+  ph.classList.add('menuing');
+  const k=box.width/ph.offsetWidth || 1; // tela da página pode estar escalada
+  let top=(r.bottom-box.top)/k; const h=m.offsetHeight;
+  if(top+h > ph.offsetHeight-20) top=Math.max(20, (r.top-box.top)/k-h); // sem espaço embaixo: abre em cima
+  m.style.top=top+'px';
+  m.animate([{transform:'scaleY(.3)', opacity:0}, {transform:'none', opacity:1}], {duration:220, easing:EASE_OUT});
+}
+function hideMenu(){ $('phone').classList.remove('menuing'); }
+$('scrim').onclick=hideMenu;
+function appMenu(e, a){
+  const pkg=a.k.split('/')[0], pinned=homeFavs().includes(a.k);
+  showMenu(e, [
+    [pinned ? 'desafixar da tela inicial' : 'fixar na tela inicial', ()=>toggleFav(a)],
+    ...(a.k.startsWith('lumi.') ? [] : [
+      ['informações do app', ()=>has('appInfo') ? Android.appInfo(pkg) : toast('no celular, abre as informações do app')],
+      ['desinstalar', ()=>has('uninstall') ? Android.uninstall(pkg) : toast('no celular, o sistema pede confirmação')],
+    ]),
+  ]);
+}
+// ---- grade de letras ----
+function showJump(ul){
+  const heads=[...ul.querySelectorAll('li.letter')], have=new Set(heads.map(l=>l.textContent)), j=$('jump');
+  j.replaceChildren(...'#abcdefghijklmnopqrstuvwxyz'.split('').map(L=>{
+    const b=document.createElement('button'); b.textContent=L; b.disabled=!have.has(L);
+    b.onclick=()=>{ hideJump(); const h=heads.find(l=>l.textContent===L); if(h) ul.scrollTop=h.offsetTop-ul.offsetTop; };
+    return b;
+  }));
+  $('phone').classList.add('jumping');
+  [...j.children].forEach((b,i)=>b.animate([{transform:'scale(.6)', opacity:0}, {transform:'none', opacity:1}], {duration:260, delay:i*8, easing:EASE_OUT, fill:'backwards'}));
+}
+function hideJump(){ $('phone').classList.remove('jumping'); }
+$('jump').onclick=e=>{ if(e.target===$('jump')) hideJump(); };
+function closeOverlays(){ // voltar fecha primeiro menu/grade
+  const p=$('phone');
+  if(onboarding()){ obGo(ob-1); return true; } // na introdução, voltar = página anterior
+  if(p.classList.contains('menuing')){ hideMenu(); return true; }
+  if(p.classList.contains('jumping')){ hideJump(); return true; }
+  return false;
+}
+function renderFav(){
+  const ul=$('fav'); ul.innerHTML='';
+  const list=homeFavs().map(k=>apps.find(a=>a.k===k)).filter(Boolean); // some quando o app é desinstalado
+  const cnt=has('counts') ? JSON.parse(Android.counts()) : (native ? {} : {sms:2, calls:1});
+  const badge={'lumi.mensagens/app':cnt.sms, 'lumi.telefone/app':cnt.calls};
+  list.forEach(a=>{ const e=li(a); if(badge[a.k]>0){ const b=document.createElement('span'); b.className='badge'; b.textContent=badge[a.k]; e.append(b); } ul.append(e); });
+  if(!list.length){ const e=document.createElement('li'); e.className='empty'; e.textContent='segure um app na gaveta pra fixar aqui'; ul.append(e); }
+}
+
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,''); // "camera" acha "câmera"
+// lista em ordem alfabética com os quadrados de letra (gaveta e contatos)
+function lettered(ul, items, filter, make){
+  ul.innerHTML=''; let last='';
+  const found=items.filter(a=>norm(a.n).includes(norm(filter)));
+  found.forEach(a=>{
+    let L=norm(a.n[0]); if(!/[a-z]/.test(L)) L='#'; // números e símbolos juntos, como no WP
+    if(!filter && L!==last){ const h=document.createElement('li'), s=document.createElement('span'); h.className='letter'; s.textContent=L; h.append(s); press(h, ()=>showJump(ul)); ul.append(h); last=L; }
+    ul.append(make(a));
+  });
+  return found;
+}
+function renderAll(filter=''){ return lettered($('all'), apps, filter, li); }
+$('q').oninput=e=>renderAll(e.target.value);
+$('q').onkeydown=e=>{ if(e.key==='Enter'){ const f=renderAll(e.target.value); if(e.target.value && f.length) launch(f[0]); } }; // só abre se apertar enter
+
+function loadApps(){
+  apps = [...INTERNAL, ...(native ? JSON.parse(Android.apps()).map(a=>({n:a.n, k:a.p+'/'+a.c})) : DEMO.map(n=>({n, k:n})))];
+  apps.sort((a,b)=>a.n.localeCompare(b.n,'pt'));
+  renderFav(); renderAll($('q').value);
+}
+
+// ---- navegação: pilha de telas abertas por cima do launcher ----
+const stack=[];
+const onOpen={
+  telefone:()=>{ if(has('need')) Android.need('phone'); renderPhone(); },
+  mensagens:()=>{ if(has('need')) Android.need('sms'); renderThreads(); },
+  notas:renderNotes,
+};
+// o Java chama quando chega SMS, uma permissão é concedida ou o LumiLauncher volta pra frente
+function refreshApp(){
+  if(onboarding()) renderRoles();
+  renderFav(); // contadores
+  const open=id=>stack.includes($('app-'+id));
+  if(open('telefone')) renderPhone();
+  if(open('mensagens')) renderThreads();
+  if(open('conversa') && thread) renderBubbles();
+}
+// vindos de fora: "ligar para…", "mandar SMS para…" e toque na notificação de SMS
+function openDial(num){ goHome(); openApp('telefone'); setPivot($('app-telefone'),'teclado'); dialNum=num||''; $('dial').textContent=dialNum; }
+function openSms(to, id, body){
+  goHome(); openApp('mensagens');
+  const tail=s=>(s||'').replace(/\D/g,'').slice(-8);
+  const t=data.threads().find(t=>id ? t.id===id : to && tail(t.a)===tail(to));
+  openThread(t || null);
+  if(!t && to) $('th-to').value=to;
+  if(body) $('msg').value=body;
+}
+// ---- animações do Windows Phone ----
+// turnstile/feather: cada peça da tela gira em torno da borda esquerda, uma depois da outra, de cima pra baixo
+const EASE_OUT='cubic-bezier(.1,.9,.2,1)', EASE_IN='cubic-bezier(.7,0,1,.5)';
+const TURN={ fwdOut:[0,60,EASE_IN,1,0,180,22], fwdIn:[-80,0,EASE_OUT,0,1,380,30], backOut:[0,-80,EASE_IN,1,0,180,22], backIn:[60,0,EASE_OUT,0,1,380,30] };
+let anims=[];
+function parts(scr){ // peças visíveis da tela: itens de lista viram peças separadas
+  const out=[], box=scr.getBoundingClientRect();
+  const walk=el=>{ for(const c of el.children){
+    if(c.hidden || getComputedStyle(c).display==='none') continue;
+    if(c.matches('ul, .pane, .bubbles')) walk(c); else out.push(c);
+  } };
+  walk(scr);
+  return out.filter(e=>{ const b=e.getBoundingClientRect(); return b.height && b.bottom>box.top && b.top<box.bottom; }).slice(0,24);
+}
+function play(els, kind){
+  const [a,b,ease,o1,o2,dur,step]=TURN[kind];
+  const list=els.map((e,i)=>e.animate(
+    [{transform:`perspective(1000px) rotateY(${a}deg)`, transformOrigin:'0 50%', opacity:o1},
+     {transform:`perspective(1000px) rotateY(${b}deg)`, transformOrigin:'0 50%', opacity:o2}],
+    {duration:dur, delay:i*step, easing:ease, fill:'both'}));
+  anims.push(...list);
+  return Promise.all(list.map(x=>x.finished)).catch(()=>{});
+}
+function clearAnims(){ anims.forEach(x=>x.cancel()); anims=[]; }
+// uma navegação por vez; goHome() invalida as que estavam na fila
+let queue=Promise.resolve(), gen=0;
+function navigate(from, to, forward, change){
+  const g=gen;
+  queue=queue.then(async ()=>{
+    if(g!==gen) return;
+    await play(parts(from()), forward?'fwdOut':'backOut');
+    if(g!==gen) return;
+    change(); layer(); clearAnims(); // quem saiu já está coberto: tira o "congelado"
+    await play(parts(to()), forward?'fwdIn':'backIn');
+    if(g===gen) clearAnims();
+  });
+  return queue;
+}
+const base=()=>$('phone').classList.contains('open') ? document.querySelector('.drawer') : document.querySelector('.home');
+const topScreen=()=>stack.at(-1) || base();
+
+function openApp(id){
+  const el=$('app-'+id);
+  return navigate(topScreen, ()=>el, true, ()=>{ if(stack.includes(el)) return; onOpen[id]?.(); el.classList.add('on'); stack.push(el); });
+}
+function back(){
+  if(closeOverlays()) return;
+  if(!stack.length) return $('phone').classList.contains('open') ? toggle(false) : pick(false);
+  return navigate(topScreen, topScreen, false, ()=>{ const el=stack.pop(); el?.classList.remove('on'); el?.onclose?.(); });
+}
+function goHome(){ // instantâneo (botão home, intents de fora)
+  gen++; clearAnims(); hideMenu(); hideJump();
+  while(stack.length){ const el=stack.pop(); el.classList.remove('on'); el.onclose?.(); }
+  pick(false); setOpen(false); layer();
+}
+// voltar pro LumiLauncher (de outro app): a tela entra girando
+function onShow(){ if(!anims.length) play(parts(topScreen()), 'backIn').then(()=>{ if(!anims.some(a=>a.playState==='running')) clearAnims(); }); }
+
+// tilt: o item inclina pro lado onde o dedo apertou
+const TILT='.fav li:not(.empty), .all li:not(.letter), .rows li, .keys button, .btn, .grid button, .hint, .fab, .pivots span';
+let tilted=null;
+document.addEventListener('pointerdown', e=>{
+  const el=e.target.closest(TILT); if(!el) return;
+  const r=el.getBoundingClientRect(), x=(e.clientX-r.left)/r.width-.5, y=(e.clientY-r.top)/r.height-.5;
+  const k=Math.min(1, 160/r.width); // item largo inclina menos, como no WP
+  el.style.transition='transform .08s'; el.style.transform=`perspective(500px) rotateX(${-y*14}deg) rotateY(${x*14*k}deg) scale(.97)`;
+  tilted=el;
+});
+const untilt=()=>{ if(tilted){ tilted.style.transform=''; tilted=null; } };
+['pointerup','pointercancel'].forEach(t=>document.addEventListener(t, untilt));
+
+// pivots: tocar no título troca a aba; a aba ativa vai pro começo, como no Windows Phone
+function setPivot(app, p, dir=0){
+  const pv=app.querySelector('.pivots');
+  app.querySelectorAll('[data-p]').forEach(e=>e.classList.toggle('on', e.dataset.p===p));
+  while(pv.firstElementChild.dataset.p!==p) pv.append(pv.firstElementChild);
+  app.dataset.pivot=p;
+  if(!dir) return;
+  // troca de aba: títulos e conteúdo deslizam do lado de onde veio, o conteúdo um pouco atrás
+  const from=`translateX(${dir*90}px)`;
+  pv.animate([{transform:from}, {transform:'none'}], {duration:350, easing:EASE_OUT});
+  app.querySelector('.pane.on')?.animate([{transform:from, opacity:0}, {transform:'none', opacity:1}], {duration:420, delay:40, easing:EASE_OUT, fill:'backwards'});
+}
+function stepPivot(app, dir){
+  const i=(app._ps||[]).indexOf(app.dataset.pivot)+dir;
+  if(i<0 || !app._ps) return back(); // deslizar pra direita na primeira aba (ou numa tela sem abas) volta
+  if(i<app._ps.length) setPivot(app, app._ps[i], dir);
+}
+document.querySelectorAll('.app').forEach(app=>{
+  const spans=[...app.querySelectorAll('.pivots span')];
+  if(!spans.length) return;
+  app._ps=spans.map(s=>s.dataset.p);
+  spans.forEach(s=>s.onclick=()=>{ if(s.dataset.p!==app.dataset.pivot) setPivot(app, s.dataset.p, 1); });
+  setPivot(app, app._ps[0]);
+});
+
+function ago(ts){
+  const m=Math.round((Date.now()-ts)/60000), r=new Intl.RelativeTimeFormat('pt-BR',{numeric:'auto'});
+  return m<60 ? r.format(-m,'minute') : m<1440 ? r.format(-Math.round(m/60),'hour') : new Date(ts).toLocaleDateString('pt-BR',{day:'numeric',month:'short'});
+}
+
+// ---- dados: no APK vêm da ponte Java; no preview, exemplos ----
+const H=3600e3, now=Date.now();
+const DEMO_CONTACTS=[["Ana Souza","+55 11 98765-4321"],["Bruno Lima","+55 11 91234-5678"],["Carla Mendes","+55 21 99876-5432"],["Diego Rocha","+55 11 97777-1212"],["Fernanda Alves","+55 31 98888-3434"],["Gabriel Costa","+55 11 96666-5656"],["Helena Prado","+55 41 95555-7878"],["Igor Nunes","+55 11 94444-9090"],["Júlia Martins","+55 11 93333-2323"],["Mãe","+55 11 92222-4545"],["Pedro Henrique","+55 19 91111-6767"],["Rafael Dias","+55 11 90000-8989"]].map(([n,t])=>({n,t}));
+const DEMO_RECENTS=[{n:"Mãe",t:"+55 11 92222-4545",type:"miss",at:now-.2*H},{n:"Bruno Lima",t:"+55 11 91234-5678",type:"out",at:now-2*H},{n:"",t:"+55 11 4002-8922",type:"in",at:now-5*H},{n:"Ana Souza",t:"+55 11 98765-4321",type:"in",at:now-26*H},{n:"Júlia Martins",t:"+55 11 93333-2323",type:"out",at:now-50*H}];
+const DEMO_THREADS=[
+  {id:"1", n:"Ana Souza", a:"+55 11 98765-4321", msgs:[{me:0,b:"oi! vai no aniversário do pedro sábado?",at:now-3*H},{me:1,b:"vou sim, que horas?",at:now-2.9*H},{me:0,b:"19h, lá no bar de sempre",at:now-2.8*H}]},
+  {id:"2", n:"Mãe", a:"+55 11 92222-4545", msgs:[{me:0,b:"me liga quando puder",at:now-.3*H}]},
+  {id:"3", n:"", a:"29123", msgs:[{me:0,b:"Seu código de verificação é 482913",at:now-30*H}]},
+];
+const has=f=>native && typeof Android[f]==='function';
+const data={
+  contacts: ()=> has('contacts') ? JSON.parse(Android.contacts()) : DEMO_CONTACTS,
+  recents:  ()=> has('recents')  ? JSON.parse(Android.recents())  : DEMO_RECENTS,
+  threads:  ()=> has('threads')  ? JSON.parse(Android.threads())  : DEMO_THREADS.map(t=>({...t, last:t.msgs.at(-1)})),
+  messages: id=> has('messages') ? JSON.parse(Android.messages(id)) : (DEMO_THREADS.find(t=>t.id===id)?.msgs || []),
+  send(to, body){
+    if(has('send')) return Android.send(to, body);
+    let t=DEMO_THREADS.find(t=>t.a===to);
+    if(!t){ t={id:String(Date.now()), n:"", a:to, msgs:[]}; DEMO_THREADS.unshift(t); }
+    t.msgs.push({me:1, b:body, at:Date.now()}); return t.id;
+  },
+};
+
+// ---- telefone ----
+let dialNum='';
+function call(num){ if(!num) return; if(has('call')) Android.call(num); else toast('ligando para '+num+'…'); }
+function renderPhone(){
+  const label={miss:"perdida", in:"recebida", out:"feita"};
+  $('recents').replaceChildren(...data.recents().map(r=>row((r.n||r.t).toLowerCase(), label[r.type]+', '+ago(r.at), ()=>call(r.t), r.type==='miss')));
+  renderContacts();
+}
+function renderContacts(){
+  lettered($('contacts'), data.contacts(), $('cq').value, c=>{ const e=document.createElement('li'); e.textContent=c.n.toLowerCase(); e.style.setProperty('--ic', PERSON); return press(e, ()=>call(c.t)); });
+}
+$('cq').oninput=renderContacts;
+[["1",""],["2","abc"],["3","def"],["4","ghi"],["5","jkl"],["6","mno"],["7","pqrs"],["8","tuv"],["9","wxyz"],["*",""],["0","+"],["#",""]].forEach(([k,s])=>{
+  const b=document.createElement('button'); b.innerHTML=k+'<small></small>'; b.lastChild.textContent=s;
+  b.addEventListener('pointerdown', ()=>tone(k)); // som na hora de apertar, como no WP
+  press(b, ()=>{ dialNum+=k; $('dial').textContent=dialNum; }, k==='0' ? ()=>{ dialNum+='+'; $('dial').textContent=dialNum; } : null);
+  $('keys').append(b);
+});
+function dialDel(){ dialNum=dialNum.slice(0,-1); $('dial').textContent=dialNum; }
+
+// ---- mensagens ----
+let thread=null;
+function renderThreads(){
+  $('threads').replaceChildren(...data.threads().map(t=>row((t.n||t.a).toLowerCase(), (t.last?.me?'você: ':'')+(t.last?.b||'')+' · '+ago(t.last?.at||0), ()=>openThread(t))));
+}
+function openThread(t){
+  thread=t;
+  $('th-name').textContent=t ? (t.n||t.a).toLowerCase() : 'nova mensagem';
+  $('th-to').hidden=!!t; $('th-to').value='';
+  renderBubbles(); openApp('conversa');
+  setTimeout(()=>(t ? $('msg') : $('th-to')).focus(), 300);
+}
+function renderBubbles(){
+  const box=$('bubbles');
+  box.replaceChildren(...(thread ? data.messages(thread.id) : []).map(m=>{
+    const d=document.createElement('div'), s=document.createElement('small');
+    d.className='b '+(m.me?'out':'in'); d.textContent=m.b; s.textContent=m.f ? 'não enviada' : ago(m.at); d.append(s); return d;
+  }));
+  box.scrollTop=box.scrollHeight;
+}
+function sendMsg(){
+  const body=$('msg').value.trim(), to=thread ? thread.a : $('th-to').value.trim();
+  if(!body || !to) return toast(to ? 'escreva uma mensagem' : 'digite o número');
+  const id=data.send(to, body);
+  if(!id) return toast('não deu pra enviar — permissão de SMS?');
+  if(!thread) { thread={id, n:"", a:to}; $('th-name').textContent=to; $('th-to').hidden=true; }
+  $('msg').value=''; renderBubbles(); renderThreads();
+}
+$('msg').onkeydown=e=>{ if(e.key==='Enter') sendMsg(); };
+
+// ---- notas: guardadas no próprio aparelho (localStorage); nota vazia some ao sair ----
+let notes=store.get('notes', [{id:1, txt:"lista do mercado\nleite, pão, café\nbanana", at:now-20*H}, {id:2, txt:"ideias pro LumiLauncher\nfontes do windows phone ✓\ncor de realce ✓", at:now-1*H}]);
+let note=null;
+function renderNotes(){
+  $('notes').replaceChildren(...[...notes].sort((a,b)=>b.at-a.at).map(n=>{ const [t,...r]=n.txt.trim().split('\n'); return row(t.toLowerCase(), (r.join(' ').trim() || ago(n.at)), ()=>openNote(n), false,
+    el=>showMenu(el, [['apagar', ()=>{ notes.splice(notes.indexOf(n),1); store.set('notes',notes); renderNotes(); toast('nota apagada'); }]])); }));
+}
+function openNote(n){
+  note=n || {id:Date.now(), txt:'', at:Date.now()};
+  $('editor').value=note.txt; $('note-date').textContent='notas · '+ago(note.at);
+  openApp('nota'); setTimeout(()=>$('editor').focus(), 300);
+}
+function saveNote(){
+  const i=notes.findIndex(n=>n.id===note.id);
+  if(note.txt.trim()) { if(i<0) notes.push(note); } else if(i>=0) notes.splice(i,1);
+  store.set('notes', notes);
+}
+$('editor').oninput=e=>{ note.txt=e.target.value; note.at=Date.now(); saveNote(); };
+$('app-nota').onclose=()=>{ saveNote(); renderNotes(); };
+
+loadApps();
+
+function setOpen(open){ $('phone').classList.toggle('open',open); if(!open){ $('q').value=''; renderAll(); } layer(); }
+// só a tela do topo fica visível: com papel de parede as listas são translúcidas e não podem mostrar a de baixo
+function layer(){ const top=topScreen(); document.querySelectorAll('.screen').forEach(s=>s.style.visibility = s===top ? '' : 'hidden'); }
+// papel de parede: liga/desliga (salvo) e escolher imagem (seletor do sistema)
+function setWall(on){
+  document.body.classList.toggle('wall', on);
+  document.querySelectorAll('.walltog').forEach(t=>t.classList.toggle('on', on));
+  store.set('wall', on); if(has('setWallpaper')) Android.setWallpaper(on);
+  document.querySelectorAll('.pickwall:not(#replay)').forEach(l=>l.style.display = on ? '' : 'none');
+}
+document.querySelectorAll('.wallset').forEach(e=>e.onclick=()=>setWall(!document.body.classList.contains('wall')));
+document.querySelectorAll('.pickwall:not(#replay)').forEach(e=>e.onclick=()=>has('pickWallpaper') ? Android.pickWallpaper() : toast('no celular, abre o seletor de papel de parede'));
+setWall(store.get('wall', false));
+layer();
+function toggle(open){ // gaveta entra/sai com turnstile
+  if($('phone').classList.contains('open')===open) return;
+  navigate(base, base, open, ()=>setOpen(open)).then(()=>{ if(open && $('phone').classList.contains('open')) $('q').focus(); });
+}
+let x0=null;
+$('phone').addEventListener('pointerdown',e=>x0=e.target.closest('input,textarea') ? null : e.clientX); // arrastar texto não é gesto
+$('phone').addEventListener('pointerup',e=>{
+  if(x0===null) return; const d=e.clientX-x0; x0=null;
+  if(Math.abs(d)<60) return;
+  buzz('tick');
+  if(onboarding()) return obGo(ob + (d<0 ? 1 : -1)); // na introdução: página seguinte/anterior
+  if(stack.length) return stepPivot(stack.at(-1), d<0 ? 1 : -1); // dentro de um app: troca de aba
+  toggle(d<0);
+});
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') back(); });
+
+// cor de realce: salva no navegador (no APK vira SharedPreferences)
+function setAccent(c){
+  document.documentElement.style.setProperty('--accent',c); $('custom').value=c;
+  [...$('grid').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c));
+  try{ localStorage.setItem('accent',c); }catch{}
+}
+accents.forEach(c=>{ const b=document.createElement('button'); b.style.background=c; b.dataset.c=c; b.setAttribute('aria-label','cor '+c); b.onclick=()=>setAccent(c); $('grid').append(b); });
+$('custom').oninput=e=>setAccent(e.target.value);
+function pick(on){
+  const p=$('phone'), was=p.classList.contains('picking');
+  p.classList.toggle('picking',on);
+  if(on && !was) play(parts($('picker')), 'fwdIn').then(()=>{ if(!anims.some(a=>a.playState==='running')) clearAnims(); });
+}
+$('clock').onclick=()=>pick(true);
+let saved=null; try{ saved=localStorage.getItem('accent'); }catch{}
+setAccent(saved || '#1ba1e2');
+
+function tick(){
+  const d=new Date(), hm=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  $('clock').textContent=hm; $('st').textContent=hm;
+  $('date').textContent=d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+}
+tick(); setInterval(tick,10000);
+// ---- introdução: aparece na primeira abertura (e pelo "ver a introdução de novo") ----
+const pages=[...document.querySelectorAll('.ob-page')];
+let ob=0, obBusy=false, demoRoles={home:true, dialer:false, sms:false};
+const onboarding=()=>$('phone').classList.contains('onboarding');
+function obShow(i){ pages.forEach((p,j)=>p.classList.toggle('on', j===i)); ob=i; $('ob-step').textContent=`LumiLauncher · ${i+1} de ${pages.length}`; if(i===3) renderRoles(); }
+async function obGo(i){
+  if(obBusy || i<0 || i>=pages.length || i===ob) return;
+  obBusy=true; const fwd=i>ob;
+  await play(parts(pages[ob]), fwd ? 'fwdOut' : 'backOut');
+  obShow(i); clearAnims();
+  await play(parts(pages[i]), fwd ? 'fwdIn' : 'backIn');
+  clearAnims(); obBusy=false;
+}
+function startOnboarding(){
+  goHome(); obShow(0); $('phone').classList.add('onboarding');
+  play(parts(pages[0]), 'fwdIn').then(clearAnims);
+}
+async function endOnboarding(){
+  await play(parts(pages[ob]), 'fwdOut');
+  store.set('onboarded', true); $('phone').classList.remove('onboarding'); clearAnims(); layer(); onShow();
+}
+function renderRoles(){
+  const r=has('roles') ? JSON.parse(Android.roles()) : demoRoles;
+  $('ob-roles').replaceChildren(...[['launcher','home'],['telefone','dialer'],['mensagens (sms)','sms']].map(([label,k])=>{
+    const li=document.createElement('li'), b=document.createElement('b'); li.textContent=label;
+    b.textContent=r[k] ? 'padrão ✓' : 'não'; if(r[k]) b.className='ok'; li.append(b); return li;
+  }));
+  const all=r.home && r.dialer && r.sms;
+  $('ob-roles-btn').textContent=all ? 'próximo' : 'tornar padrão';
+  $('ob-roles-btn').previousElementSibling.style.display=all ? 'none' : '';
+}
+$('ob-roles-btn').onclick=()=>{
+  const r=has('roles') ? JSON.parse(Android.roles()) : demoRoles;
+  if(r.home && r.dialer && r.sms) return obGo(ob+1);
+  if(has('askRoles')) return Android.askRoles(); // o Android pergunta um por um; a lista atualiza quando volta
+  demoRoles={home:true, dialer:true, sms:true}; renderRoles(); toast('no celular, o android pergunta um por um');
+};
+pages.forEach(p=>p.querySelector('[data-next]')?.addEventListener('click', ()=>obGo(ob+1)));
+$('ob-done').onclick=endOnboarding;
+$('replay').onclick=()=>{ pick(false); startOnboarding(); };
+accents.forEach(c=>{ const b=document.createElement('button'); b.style.background=c; b.dataset.c=c; b.setAttribute('aria-label','cor '+c); b.onclick=()=>setAccent(c); $('ob-grid').append(b); });
+const markAccent=()=>[...$('ob-grid').children].forEach(b=>b.setAttribute('aria-pressed', b.dataset.c===getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()));
+$('ob-grid').addEventListener('click', markAccent); markAccent();
+
+if(!store.get('onboarded', false)) startOnboarding();
+else if(!native) onShow(); // no APK quem chama é o onResume
+</script>
+</body>
+</html>

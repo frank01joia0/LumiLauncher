@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LumiLauncher Chamada</title>
+<style>
+  @font-face { font-family:Selawik; font-weight:300; src:url(fonts/selawkl.woff2) format("woff2"); }
+  @font-face { font-family:Selawik; font-weight:400; src:url(fonts/selawk.woff2) format("woff2"); }
+  @font-face { font-family:Selawik; font-weight:600; src:url(fonts/selawksb.woff2) format("woff2"); }
+  :root { --bg:#000; --fg:#fff; --dim:#8a8a8a; --accent:#1ba1e2;
+          --light:Selawik,"Segoe UI Light",sans-serif; --regular:Selawik,"Segoe UI",sans-serif; }
+  * { -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; min-height:100vh; display:grid; place-items:center; background:#1c1c1f; font-family:var(--regular); }
+  .phone { width:360px; height:760px; box-sizing:border-box; border-radius:44px; border:10px solid #111; box-shadow:0 30px 80px #0008;
+           background:var(--bg); color:var(--fg); display:flex; flex-direction:column; padding:56px 28px 28px; overflow:hidden; }
+  body.native { display:block; background:var(--bg); }
+  body.native .phone { width:100vw; height:100vh; height:100dvh; border:0; border-radius:0; box-shadow:none; padding-top:36px; }
+  .apptitle { font-size:13px; font-weight:600; letter-spacing:1px; text-transform:uppercase; }
+  .name { font-family:var(--light); font-weight:300; font-size:52px; letter-spacing:-1px; line-height:1.05; margin-top:28px; overflow-wrap:anywhere; }
+  .num { color:var(--dim); font-size:18px; margin-top:8px; }
+  .state { color:var(--accent); font-size:18px; margin-top:4px; min-height:24px; }
+  .bar { margin-top:auto; display:grid; gap:6px; }
+  button { border:0; color:var(--fg); background:#1f1f1f; font-family:var(--regular); font-size:17px; height:60px; cursor:pointer; }
+  button.on, .go { background:var(--accent); }
+  .end { background:#e51400; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+  .tiles button { height:84px; font-family:var(--light); font-weight:300; font-size:18px; text-align:left; padding:8px 10px; display:flex; align-items:flex-end; }
+  .keys { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+  .keys button { font-family:var(--light); font-weight:300; font-size:28px; height:52px; }
+  .sim { text-align:left; padding:0 14px; font-family:var(--light); font-weight:300; font-size:24px; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="apptitle">telefone</div>
+  <div class="name" id="name"></div>
+  <div class="num" id="num"></div>
+  <div class="state" id="state"></div>
+  <div class="bar" id="bar"></div>
+</div>
+<script>
+const native = !!window.Call; // ponte Java da tela de ligação; sem ela é o preview com uma chamada de exemplo
+if(native) document.body.classList.add('native');
+try{ const a=localStorage.getItem('accent'); if(a) document.documentElement.style.setProperty('--accent',a); }catch{} // mesma cor do launcher
+const $ = id => document.getElementById(id);
+
+let demo = {n:"Mãe", t:"+55 11 92222-4545", s:"ringing", since:0, mute:false, spk:false, sims:["chip 1 · vivo","chip 2 · claro"]};
+const api = native ? {
+  state:()=>JSON.parse(Call.state()), answer:()=>Call.answer(), reject:()=>Call.reject(), hangup:()=>Call.hangup(),
+  mute:v=>Call.mute(v), speaker:v=>Call.speaker(v), dtmf:d=>Call.dtmf(d), sim:i=>Call.selectSim(i), close:()=>Call.close(),
+} : {
+  state:()=>demo, answer:()=>{ demo.s='active'; demo.since=Date.now(); update(); },
+  reject:()=>{ demo.s='ended'; update(); }, hangup:()=>{ demo.s='ended'; update(); },
+  mute:v=>{ demo.mute=v; update(); }, speaker:v=>{ demo.spk=v; update(); }, dtmf:()=>{}, sim:()=>{ demo.s='dialing'; update(); },
+  close:()=>setTimeout(()=>{ demo={...demo, s:'ringing', mute:false, spk:false}; update(); }, 1500), // preview recomeça
+};
+
+let st={}, keypad=false, closing=false;
+function btn(label, cls, fn){ const b=document.createElement('button'); b.textContent=label; if(cls) b.className=cls; b.onclick=fn; return b; }
+function group(cls, kids){ const d=document.createElement('div'); d.className=cls; d.append(...kids); return d; }
+function clock(){
+  if(st.s!=='active' || !st.since) return;
+  const s=Math.max(0, Math.floor((Date.now()-st.since)/1000));
+  $('state').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+}
+function update(){
+  st=api.state();
+  $('name').textContent=(st.n || st.t || 'número oculto').toLowerCase();
+  $('num').textContent=st.n ? st.t : '';
+  $('state').textContent={ringing:'chamada recebida', dialing:'chamando…', hold:'em espera', ended:'chamada encerrada', select:'ligar usando qual chip?'}[st.s] ?? '';
+  clock();
+  const bar=$('bar'); bar.replaceChildren();
+  if(st.s==='ringing') bar.append(group('two', [btn('recusar','',api.reject), btn('atender','go',api.answer)]));
+  else if(st.s==='select') { (st.sims||[]).forEach((s,i)=>bar.append(btn(s.toLowerCase(),'sim',()=>api.sim(i)))); bar.append(btn('cancelar','end',api.hangup)); }
+  else if(st.s!=='ended') {
+    if(keypad) bar.append(group('keys', "123456789*0#".split('').map(k=>btn(k,'',()=>api.dtmf(k)))));
+    bar.append(group('tiles', [
+      btn('mudo', st.mute?'on':'', ()=>api.mute(!st.mute)),
+      btn('viva-voz', st.spk?'on':'', ()=>api.speaker(!st.spk)),
+      btn('teclado', keypad?'on':'', ()=>{ keypad=!keypad; update(); }),
+    ]));
+    bar.append(btn('encerrar','end',api.hangup));
+  } else if(!closing) { closing=true; keypad=false; setTimeout(()=>{ closing=false; api.close(); }, 1200); }
+}
+window.update=update; // o Java chama quando o estado da chamada muda
+setInterval(clock, 1000);
+update();
+
+// animações do Windows Phone: a tela entra em turnstile; botões inclinam pro lado do dedo
+[...document.querySelector('.phone').children].forEach((e,i)=>e.animate(
+  [{transform:'perspective(1000px) rotateY(-80deg)', transformOrigin:'0 50%', opacity:0}, {transform:'perspective(1000px) rotateY(0)', transformOrigin:'0 50%', opacity:1}],
+  {duration:380, delay:i*40, easing:'cubic-bezier(.1,.9,.2,1)', fill:'backwards'}));
+let tilted=null;
+document.addEventListener('pointerdown', e=>{
+  const el=e.target.closest('button'); if(!el) return;
+  window.Call?.haptic?.('tick'); // vibra (o Java ignora no silencioso)
+  const r=el.getBoundingClientRect(), x=(e.clientX-r.left)/r.width-.5, y=(e.clientY-r.top)/r.height-.5, k=Math.min(1,160/r.width);
+  el.style.transition='transform .08s'; el.style.transform=`perspective(500px) rotateX(${-y*14}deg) rotateY(${x*14*k}deg) scale(.97)`; tilted=el;
+});
+['pointerup','pointercancel'].forEach(t=>document.addEventListener(t, ()=>{ if(tilted){ tilted.style.transform=''; tilted=null; } }));
+</script>
+</body>
+</html>
