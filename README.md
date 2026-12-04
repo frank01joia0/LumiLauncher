@@ -51,4 +51,8 @@ Windows Phone é marca da Microsoft. Este projeto não tem ligação com a Micro
 
 ## Licença
 
-Código sob a licença MIT (`LICENSE`). Fontes e listas de palavras seguem as licenças delas, citadas acima.
+Copyright (C) 2026 frank01joia0 e colaboradores do LumiLauncher.
+
+Este programa é software livre: você pode redistribuí-lo e/ou modificá-lo sob os termos da **GNU General Public License**, versão 3 ou (a seu critério) qualquer versão posterior, publicada pela Free Software Foundation (`GPL-3.0-or-later`). Ele é distribuído na esperança de ser útil, mas SEM NENHUMA GARANTIA. Veja o texto completo em [`LICENSE`](LICENSE).
+
+Fontes e listas de palavras seguem as licenças delas, citadas acima. A primeira versão publicada (commit `c17aa07`) saiu sob a licença MIT.
