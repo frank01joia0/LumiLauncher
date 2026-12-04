@@ -2,7 +2,7 @@
 
 A minimalist Android launcher inspired by Windows Phone: thin type, an accent color you pick, and nothing blinking for your attention.
 
-▶ [Demo video](demo/lumilauncher-demo-en.mp4) · [em português](demo/lumilauncher-demo-pt.mp4), recorded from the browser preview with sample data.
+▶ [Demo video](demo/lumilauncher-demo-en.mp4), recorded from the browser preview with sample data.
 
 ## Features
 
@@ -39,14 +39,6 @@ android/build.sh
 This produces `LumiLauncher.apk` in the project root, signed with the Android debug key.
 
 The app is a WebView that loads `launcher.html`, plus a Java bridge (`android/src/com/lumilauncher/MainActivity.java`) for the app list, icons, contacts, calls, SMS and wallpaper.
-
-## Demo videos
-
-They're recorded from the browser preview by `demo/record.mjs` (needs Chromium, ffmpeg and Node 22+):
-
-```bash
-node demo/record.mjs file://$PWD demo/lumilauncher-demo-en.mp4 en
-```
 
 ## Translations
 
