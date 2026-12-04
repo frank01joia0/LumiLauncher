@@ -1,4 +1,0 @@
-pt.js, en.js, es.js: listas de frequência de palavras do projeto FrequencyWords de Hermit Dave
-(https://github.com/hermitdave/FrequencyWords), conteúdo sob CC-BY-SA 4.0, derivado do OpenSubtitles.
-Gerados com build_dict.py (25 mil palavras mais comuns por idioma).
-emoji.js: gerado com build_emoji.py a partir do emoji-test.txt do Unicode 16.0 (licença Unicode).

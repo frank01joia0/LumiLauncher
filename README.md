@@ -16,7 +16,7 @@ A minimalist Android launcher inspired by Windows Phone: thin type, an accent co
 - **14 languages**, chosen during the intro, with "system language" as the default: Portuguese (Brazil), English, Spanish, French, German, Italian, Dutch, Polish, Turkish, Russian, Ukrainian, Japanese, Chinese (Simplified) and Korean.
 - **Intro** on first launch, which you can watch again later.
 
-In progress: a keyboard in the same style (`teclado.html`, preview only for now) with autocorrect, emoji, and Portuguese, English and Spanish.
+Companion keyboard in the same style: [LumiKeyboard](https://github.com/frank01joia0/LumiKeyboard) (preview), with autocorrect, emoji, and Portuguese, English and Spanish.
 
 ## Install
 
@@ -26,7 +26,7 @@ Requires Android 8.0 or newer.
 
 ## Try it in the browser
 
-Open `launcher.html` (launcher), `call.html` (call screen) or `teclado.html` (keyboard) in a browser. Without Android behind them, they use sample data.
+Open `launcher.html` (launcher) or `call.html` (call screen) in a browser. Without Android behind them, they use sample data.
 
 ## Build
 
@@ -47,8 +47,6 @@ All strings live in [`i18n.js`](i18n.js), one block per language. To add a langu
 ## Credits
 
 - [Selawik](https://github.com/microsoft/Selawik) font by Microsoft, under the SIL Open Font License (`fonts/OFL.txt`).
-- Keyboard word lists: [FrequencyWords](https://github.com/hermitdave/FrequencyWords) by Hermit Dave, CC-BY-SA 4.0 (`teclado/dados/CREDITOS.txt`).
-- Emoji data: Unicode 16.0.
 
 Windows Phone is a trademark of Microsoft. This project is not affiliated with Microsoft.
 
@@ -58,4 +56,4 @@ Copyright (C) 2026 frank01joia0 and LumiLauncher contributors.
 
 This program is free software: you can redistribute it and/or modify it under the terms of the **GNU General Public License** as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version (`GPL-3.0-or-later`). It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY. See [`LICENSE`](LICENSE) for the full text.
 
-Fonts and word lists keep their own licenses, listed above. The first published version (commit `c17aa07`) was released under the MIT License.
+Fonts keep their own license, listed above. The first published version (commit `c17aa07`) was released under the MIT License.
