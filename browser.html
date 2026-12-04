@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LumiLauncher Navegador</title>
+<style>
+  @font-face { font-family:Selawik; font-weight:300; src:url(fonts/selawkl.woff2) format("woff2"); }
+  @font-face { font-family:Selawik; font-weight:400; src:url(fonts/selawk.woff2) format("woff2"); }
+  @font-face { font-family:Selawik; font-weight:600; src:url(fonts/selawksb.woff2) format("woff2"); }
+  :root { --bg:#000; --fg:#fff; --dim:#8a8a8a; --accent:#1ba1e2; --bar:#1f1f1f;
+          --light:Selawik,"Segoe UI Light",sans-serif; --regular:Selawik,"Segoe UI",sans-serif; }
+  [hidden] { display:none !important; }
+  * { -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; box-sizing:border-box; }
+  html, body { height:100%; }
+  body { margin:0; display:grid; place-items:center; background:#1c1c1f; font-family:var(--regular); color:var(--fg); }
+  .phone { position:relative; width:360px; height:760px; border-radius:44px; border:10px solid #111; box-shadow:0 30px 80px #0008;
+           background:var(--bg); overflow:hidden; display:flex; flex-direction:column; }
+  /* no celular esta página é só a barra (56px) por cima da guia; abre a tela toda quando um painel aparece */
+  body.native { display:block; background:transparent; }
+  body.native .phone { width:100%; height:100%; border:0; border-radius:0; box-shadow:none; background:transparent; }
+  #frame { position:absolute; inset:0 0 56px; width:100%; height:calc(100% - 56px); border:0; background:#fff; }
+  .top { position:relative; flex:1; overflow:hidden; }
+  body[data-mode=bar] .top { pointer-events:none; }
+  .panel { position:absolute; inset:0; background:var(--bg); display:none; flex-direction:column; padding:44px 0 0 24px; animation:rise .3s cubic-bezier(.1,.9,.2,1); }
+  body[data-mode=edit] #suggest, body[data-mode=tabs] #tabs, body[data-mode=lists] #lists { display:flex; }
+  body[data-mode=edit] #suggest { padding-top:16px; }
+  @keyframes rise { from { transform:translateY(40px); opacity:0; } }
+  .title { font-family:var(--light); font-weight:300; font-size:46px; letter-spacing:-1px; margin:0 0 10px; white-space:nowrap; }
+  .title span { cursor:pointer; margin-right:18px; color:#4a4a4a; }
+  .title span.on { color:var(--fg); }
+  ul { list-style:none; margin:0; padding:0 24px 80px 0; overflow-y:auto; flex:1; }
+  li { display:flex; align-items:center; gap:8px; padding:7px 0; cursor:pointer; }
+  li div { flex:1; min-width:0; }
+  li .t { font-family:var(--light); font-weight:300; font-size:22px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  li .u { color:var(--dim); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  li.on .t { color:var(--accent); }
+  li.empty { color:var(--dim); font-size:15px; cursor:default; }
+  .x { flex:none; width:40px; height:40px; border:0; background:none; color:var(--dim); font-size:22px; cursor:pointer; }
+  .hint { border:0; background:none; color:var(--dim); font-family:var(--regular); font-size:14px; text-transform:lowercase; padding:8px 0; text-align:left; cursor:pointer; }
+  .fab { position:absolute; right:24px; bottom:20px; width:48px; height:48px; border-radius:50%; border:2px solid var(--fg); background:var(--bg); color:var(--fg); font-size:26px; line-height:1; cursor:pointer; }
+  /* menu "…": sobe por cima da página, como a barra de aplicativo do windows phone */
+  #menu { position:absolute; left:0; right:0; bottom:0; background:var(--bar); padding:10px 24px 6px; display:none; animation:rise .25s cubic-bezier(.1,.9,.2,1); }
+  body[data-mode=menu] #menu { display:block; }
+  #menu button { display:block; width:100%; text-align:left; background:none; border:0; color:var(--fg); font-family:var(--light); font-weight:300; font-size:22px; padding:9px 0; cursor:pointer; }
+  .bar { position:relative; flex:none; height:56px; background:var(--bar); display:flex; align-items:center; gap:4px; padding:0 4px 0 10px; }
+  #prog { position:absolute; left:0; top:0; height:2px; background:var(--accent); transition:width .2s; }
+  .addr { flex:1; min-width:0; height:38px; display:flex; align-items:center; background:#fff2; border:2px solid transparent; }
+  body[data-mode=edit] .addr { background:#fff; border-color:var(--accent); }
+  #addr { flex:1; min-width:0; height:100%; border:0; outline:none; background:none; color:var(--fg); font-family:var(--regular); font-size:17px; padding:0 8px; -webkit-user-select:text; user-select:text; }
+  #addr::placeholder { color:var(--dim); }
+  body[data-mode=edit] #addr { color:#000; }
+  body[data-mode=edit] #reload { display:none; }
+  .bar button { flex:none; width:44px; height:44px; border:0; background:none; color:var(--fg); padding:0; cursor:pointer; display:grid; place-items:center; }
+  .addr button { width:36px; height:34px; }
+  svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; }
+  #count { width:24px; height:24px; border:2px solid currentColor; font-size:12px; font-weight:600; display:grid; place-items:center; }
+  #more { font-size:20px; letter-spacing:2px; padding-bottom:10px; }
+</style>
+</head>
+<body data-mode="bar">
+<div class="phone">
+  <iframe id="frame" hidden></iframe>
+  <div class="top" id="top">
+    <div class="panel" id="suggest"><ul id="sug"></ul></div>
+    <div class="panel" id="tabs">
+      <div class="title" data-t="br_tabs"></div>
+      <ul id="tablist"></ul>
+      <button class="fab" id="plus" data-ta="br_newtab">+</button>
+    </div>
+    <div class="panel" id="lists">
+      <div class="title"><span data-pv="favs" data-t="br_favs"></span><span data-pv="recent" data-t="br_recent"></span></div>
+      <ul id="list"></ul>
+    </div>
+    <div id="menu"></div>
+  </div>
+  <div class="bar">
+    <i id="prog"></i>
+    <div class="addr">
+      <input id="addr" data-tp="br_addr" inputmode="url" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button id="reload"></button>
+    </div>
+    <button id="tabsbtn" data-ta="br_tabs"><span id="count">1</span></button>
+    <button id="more" data-ta="br_more">•••</button>
+  </div>
+</div>
+<script src="i18n.js"></script>
+<script>
+const native = !!window.B; // ponte Java (BrowserActivity); sem ela é o preview, com a guia num iframe
+if(native) document.body.classList.add('native');
+const $ = id => document.getElementById(id);
+const store = { get(k,d){ try{ return JSON.parse(localStorage.getItem(k)) ?? d; }catch{ return d; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch{} } };
+try{ const a=localStorage.getItem('accent'); if(a) document.documentElement.style.setProperty('--accent',a); }catch{} // mesma cor e idioma do launcher
+const L=resolveLang(store.get('lang','system')), t=makeT(L);
+document.documentElement.lang=LOCALE(L);
+document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+document.querySelectorAll('[data-tp]').forEach(e=>e.placeholder=t(e.dataset.tp));
+document.querySelectorAll('[data-ta]').forEach(e=>e.setAttribute('aria-label', t(e.dataset.ta)));
+
+const SEARCH='https://www.google.com/search?q=';
+// o que foi digitado vira endereço (tem ponto e nenhum espaço) ou pesquisa
+function toUrl(q){
+  q=q.trim();
+  if(!q) return '';
+  if(/^(https?|about|data):/i.test(q)) return q;
+  if(!/\s/.test(q) && /^(localhost|[\w-]+(\.[\w-]+)*\.[a-z]{2,}|\d{1,3}(\.\d{1,3}){3})(:\d+)?([/?#].*)?$/i.test(q)) return (/^(localhost|\d)/i.test(q) ? 'http://' : 'https://')+q; // rede local costuma não ter https
+  return SEARCH+encodeURIComponent(q);
+}
+const host=u=>{ try{ return new URL(u).host.replace(/^www\./,''); }catch{ return u; } };
+
+// estado da guia atual, mandado pelo Java a cada mudança
+let S={url:'', title:'', progress:100, back:false, fwd:false, tabs:[{t:'',u:''}], cur:0};
+let favs=store.get('br_favs', []), recent=store.get('br_recent', []), mode='bar', pivot='favs';
+
+const api = native ? {
+  go:u=>B.go(u), back:()=>B.back(), forward:()=>B.forward(), reload:()=>B.reload(), stop:()=>B.stop(), full:on=>B.full(on),
+  tab:i=>B.tab(i), newTab:()=>B.newTab(), close:i=>B.close(i), share:()=>B.share(), keyboard:()=>B.keyboard(), haptic:k=>B.haptic(k),
+} : (()=>{ // preview: cada guia é uma lista de endereços; só abrem sites que deixam ser mostrados em iframe
+  const f=$('frame'), tabs=[{h:[], i:-1}]; let cur=0;
+  const now=()=>tabs[cur], url=g=>g.h[g.i]||'';
+  const push=p=>state({url:url(now()), title:host(url(now())), progress:p, back:now().i>0, fwd:now().i<now().h.length-1,
+    tabs:tabs.map(g=>({t:host(url(g)), u:url(g)})), cur});
+  const show=()=>{ const u=url(now()); f.hidden=!u; if(u && f.src!==u){ f.src=u; push(30); } else push(100); };
+  f.onload=()=>push(100);
+  return {
+    go:u=>{ const g=now(); g.h.splice(g.i+1, Infinity, u); g.i++; show(); },
+    back:()=>{ if(now().i>0){ now().i--; show(); } }, forward:()=>{ if(now().i<now().h.length-1){ now().i++; show(); } },
+    reload:()=>{ f.src=f.src; push(30); }, stop:()=>push(100), full:()=>{},
+    tab:i=>{ cur=i; show(); }, newTab:()=>{ tabs.push({h:[], i:-1}); cur=tabs.length-1; show(); },
+    close:i=>{ tabs.splice(i,1); if(!tabs.length) tabs.push({h:[], i:-1}); if(i<cur || cur>=tabs.length) cur--; cur=Math.max(0,cur); show(); },
+    share:()=>{}, keyboard:()=>{}, haptic:()=>navigator.vibrate?.(8),
+  };
+})();
+
+const rest=()=>S.url ? 'bar' : 'lists'; // guia vazia mostra favoritos e recentes
+function setMode(m){
+  if(mode==='edit' && m!=='edit') $('addr').blur();
+  mode=m; document.body.dataset.mode=m;
+  api.full(m!=='bar');
+  render();
+}
+function go(q){ const u=toUrl(q); if(!u) return; api.go(u); setMode('bar'); }
+function newTab(){ api.newTab(); setMode('edit'); $('addr').value=''; $('addr').focus(); api.keyboard(); }
+const isFav=()=>favs.some(f=>f.u===S.url);
+function toggleFav(){
+  if(isFav()) favs=favs.filter(f=>f.u!==S.url); else favs.unshift({u:S.url, t:S.title||host(S.url)});
+  store.set('br_favs', favs);
+}
+// recentes: cada página que termina de carregar entra no topo (sem repetir); o título chega às vezes depois
+function remember(){
+  if(!/^https?:/.test(S.url) || S.progress<100) return;
+  const r=recent[0];
+  if(r && r.u===S.url){ if(S.title && r.t!==S.title){ r.t=S.title; store.set('br_recent', recent); } return; }
+  recent=[{u:S.url, t:S.title||host(S.url)}, ...recent.filter(x=>x.u!==S.url)].slice(0,100);
+  store.set('br_recent', recent);
+}
+
+window.state=s=>{
+  S=s; remember();
+  if(mode==='bar' && !S.url) return setMode('lists');
+  render();
+};
+window.onBack=()=>{ const r=rest(); if(mode===r) return false; setMode(r); return true; }; // false = o Java volta a página ou sai
+
+const ICON={
+  reload:'<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>',
+  stop:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+};
+function row(title, url, onpick, x, on){
+  const li=document.createElement('li'); if(on) li.className='on';
+  const d=document.createElement('div'), a=document.createElement('div'), b=document.createElement('div');
+  a.className='t'; a.textContent=title; b.className='u'; b.textContent=url; d.append(a, b); li.append(d);
+  li.onclick=onpick;
+  if(x){ const btn=document.createElement('button'); btn.className='x'; btn.textContent='×'; btn.setAttribute('aria-label', x[0]);
+    btn.onclick=e=>{ e.stopPropagation(); x[1](); }; li.append(btn); }
+  return li;
+}
+const empty=()=>{ const li=document.createElement('li'); li.className='empty'; li.textContent=t('br_empty'); return li; };
+const page=p=>row(p.t||host(p.u), host(p.u), ()=>go(p.u));
+
+function render(){
+  const loading=S.url && S.progress<100;
+  $('prog').style.width=loading ? Math.max(5,S.progress)+'%' : '0';
+  $('reload').innerHTML=loading ? ICON.stop : ICON.reload;
+  $('reload').setAttribute('aria-label', t(loading ? 'br_stop' : 'br_reload'));
+  $('reload').hidden=!S.url;
+  $('count').textContent=S.tabs.length;
+  if(mode!=='edit') $('addr').value=S.url ? host(S.url) : '';
+  if(mode==='menu') renderMenu();
+  if(mode==='edit') renderSuggest();
+  if(mode==='tabs') $('tablist').replaceChildren(...S.tabs.map((x,i)=>row(x.u ? (x.t||host(x.u)) : t('br_newtab'), host(x.u), ()=>{ api.tab(i); setMode(x.u ? 'bar' : 'lists'); },
+    [t('br_close'), ()=>api.close(i)], i===S.cur)));
+  if(mode==='lists') renderLists();
+}
+function renderMenu(){
+  const close=f=>()=>{ f(); setMode(mode==='menu' ? rest() : mode); };
+  const items=[
+    S.fwd && [t('br_forward'), close(api.forward)],
+    [t('br_newtab'), newTab],
+    [t('br_favs'), ()=>{ pivot='favs'; setMode('lists'); }],
+    [t('br_recent'), ()=>{ pivot='recent'; setMode('lists'); }],
+    S.url && [t(isFav() ? 'br_delfav' : 'br_addfav'), close(toggleFav)],
+    S.url && [t('br_share'), close(api.share)],
+  ].filter(Boolean);
+  $('menu').replaceChildren(...items.map(([label, f])=>{ const b=document.createElement('button'); b.textContent=label; b.onclick=f; return b; }));
+}
+function renderSuggest(){
+  const q=$('addr').value.trim().toLowerCase(), seen=new Set();
+  const all=[...favs, ...recent].filter(p=>!seen.has(p.u) && seen.add(p.u) && (!q || (p.t+' '+p.u).toLowerCase().includes(q))).slice(0, q ? 8 : 15);
+  $('sug').replaceChildren(...all.map(page));
+}
+function renderLists(){
+  document.querySelectorAll('[data-pv]').forEach(s=>s.classList.toggle('on', s.dataset.pv===pivot));
+  const items=pivot==='favs'
+    ? favs.map(p=>{ const li=page(p); li.append(row('', '', null, [t('br_delfav'), ()=>{ favs=favs.filter(f=>f!==p); store.set('br_favs', favs); render(); }]).lastChild); return li; })
+    : recent.map(page);
+  if(!items.length) items.push(empty());
+  else if(pivot==='recent'){ const b=document.createElement('button'); b.className='hint'; b.textContent=t('br_clear');
+    b.onclick=()=>{ recent=[]; store.set('br_recent', recent); render(); }; items.push(b); }
+  $('list').replaceChildren(...items);
+}
+
+$('addr').onfocus=()=>{ if(mode==='edit') return; setMode('edit'); $('addr').value=S.url; $('addr').select(); };
+$('addr').oninput=renderSuggest;
+$('addr').onkeydown=e=>{ if(e.key==='Enter') go(e.target.value); };
+$('reload').onclick=()=>S.progress<100 ? api.stop() : api.reload();
+$('tabsbtn').onclick=()=>setMode(mode==='tabs' ? rest() : 'tabs');
+$('more').onclick=()=>setMode(mode==='menu' ? rest() : 'menu');
+$('plus').onclick=newTab;
+$('top').onclick=e=>{ if(e.target===$('top') && mode==='menu') setMode(rest()); }; // toque fora fecha o menu
+document.querySelectorAll('[data-pv]').forEach(s=>s.onclick=()=>{ pivot=s.dataset.pv; render(); });
+document.addEventListener('pointerdown', e=>{ if(e.target.closest('button, li:not(.empty), [data-pv]')) api.haptic('tick'); }, true);
+render();
+if(!native) state(S); // preview começa numa guia vazia
+</script>
+</body>
+</html>

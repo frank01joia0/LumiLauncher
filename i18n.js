@@ -38,6 +38,7 @@ pt: {
   c_select: "ligar usando qual chip?", decline: "recusar", answer: "atender", cancel: "cancelar", mute: "mudo", speaker: "viva-voz", end: "encerrar",
   ch_sms: "Mensagens", ch_call: "Chamadas recebidas", ch_ongoing: "Chamada em andamento", mms_title: "MMS recebido",
   mms_text: "O LumiLauncher ainda não abre MMS (fotos e grupos).", sms_failed: "SMS não enviado", c_ongoing: "em ligação — toque para voltar", sim: "chip",
+  browser: "navegador", br_addr: "pesquise ou digite um endereço", br_newtab: "nova guia", br_tabs: "guias", br_favs: "favoritos", br_addfav: "adicionar aos favoritos", br_delfav: "remover dos favoritos", br_recent: "recentes", br_share: "compartilhar página", br_forward: "avançar", br_empty: "nada aqui ainda", br_clear: "limpar recentes", br_download: "baixando…", br_saved: "salvo em downloads", br_reload: "recarregar", br_stop: "parar", br_more: "mais", br_close: "fechar guia",
 },
 en: {
   clock_title: "tap to change the color", all_apps: "all apps", back: "back", apps: "apps", search: "search",
@@ -71,6 +72,7 @@ en: {
   c_select: "call using which SIM?", decline: "decline", answer: "answer", cancel: "cancel", mute: "mute", speaker: "speaker", end: "end call",
   ch_sms: "Messages", ch_call: "Incoming calls", ch_ongoing: "Ongoing call", mms_title: "MMS received",
   mms_text: "LumiLauncher can't open MMS yet (photos and group texts).", sms_failed: "SMS not sent", c_ongoing: "in a call — tap to return", sim: "SIM",
+  browser: "browser", br_addr: "search or enter address", br_newtab: "new tab", br_tabs: "tabs", br_favs: "favorites", br_addfav: "add to favorites", br_delfav: "remove from favorites", br_recent: "recent", br_share: "share page", br_forward: "forward", br_empty: "nothing here yet", br_clear: "clear recent", br_download: "downloading…", br_saved: "saved to downloads", br_reload: "refresh", br_stop: "stop", br_more: "more", br_close: "close tab",
 },
 es: {
   clock_title: "toca para cambiar el color", all_apps: "todas las apps", back: "volver", apps: "apps", search: "buscar",
@@ -104,6 +106,7 @@ es: {
   c_select: "¿llamar con qué SIM?", decline: "rechazar", answer: "contestar", cancel: "cancelar", mute: "silencio", speaker: "altavoz", end: "colgar",
   ch_sms: "Mensajes", ch_call: "Llamadas entrantes", ch_ongoing: "Llamada en curso", mms_title: "MMS recibido",
   mms_text: "LumiLauncher todavía no abre MMS (fotos y grupos).", sms_failed: "SMS no enviado", c_ongoing: "en llamada — toca para volver", sim: "SIM",
+  browser: "navegador", br_addr: "busca o escribe una dirección", br_newtab: "nueva pestaña", br_tabs: "pestañas", br_favs: "favoritos", br_addfav: "agregar a favoritos", br_delfav: "quitar de favoritos", br_recent: "recientes", br_share: "compartir página", br_forward: "adelante", br_empty: "nada por aquí todavía", br_clear: "borrar recientes", br_download: "descargando…", br_saved: "guardado en descargas", br_reload: "actualizar", br_stop: "detener", br_more: "más", br_close: "cerrar pestaña",
 },
 fr: {
   clock_title: "touchez pour changer la couleur", all_apps: "toutes les apps", back: "retour", apps: "apps", search: "rechercher",
@@ -137,6 +140,7 @@ fr: {
   c_select: "appeler avec quelle SIM ?", decline: "refuser", answer: "répondre", cancel: "annuler", mute: "muet", speaker: "haut-parleur", end: "raccrocher",
   ch_sms: "Messages", ch_call: "Appels entrants", ch_ongoing: "Appel en cours", mms_title: "MMS reçu",
   mms_text: "LumiLauncher n'ouvre pas encore les MMS (photos et groupes).", sms_failed: "SMS non envoyé", c_ongoing: "en appel — touchez pour revenir", sim: "SIM",
+  browser: "navigateur", br_addr: "rechercher ou saisir une adresse", br_newtab: "nouvel onglet", br_tabs: "onglets", br_favs: "favoris", br_addfav: "ajouter aux favoris", br_delfav: "retirer des favoris", br_recent: "récents", br_share: "partager la page", br_forward: "suivant", br_empty: "rien ici pour l'instant", br_clear: "effacer les récents", br_download: "téléchargement…", br_saved: "enregistré dans téléchargements", br_reload: "actualiser", br_stop: "arrêter", br_more: "plus", br_close: "fermer l'onglet",
 },
 de: {
   clock_title: "tippen, um die farbe zu ändern", all_apps: "alle apps", back: "zurück", apps: "apps", search: "suchen",
@@ -170,6 +174,7 @@ de: {
   c_select: "mit welcher SIM anrufen?", decline: "ablehnen", answer: "annehmen", cancel: "abbrechen", mute: "stumm", speaker: "lautsprecher", end: "auflegen",
   ch_sms: "Nachrichten", ch_call: "Eingehende Anrufe", ch_ongoing: "Laufender Anruf", mms_title: "MMS empfangen",
   mms_text: "LumiLauncher kann MMS (Fotos und Gruppen) noch nicht öffnen.", sms_failed: "SMS nicht gesendet", c_ongoing: "im gespräch — tippen zum zurückkehren", sim: "SIM",
+  browser: "browser", br_addr: "suchen oder adresse eingeben", br_newtab: "neuer tab", br_tabs: "tabs", br_favs: "favoriten", br_addfav: "zu favoriten hinzufügen", br_delfav: "aus favoriten entfernen", br_recent: "verlauf", br_share: "seite teilen", br_forward: "vorwärts", br_empty: "noch nichts hier", br_clear: "verlauf löschen", br_download: "wird heruntergeladen…", br_saved: "in downloads gespeichert", br_reload: "aktualisieren", br_stop: "stopp", br_more: "mehr", br_close: "tab schließen",
 },
 it: {
   clock_title: "tocca per cambiare colore", all_apps: "tutte le app", back: "indietro", apps: "app", search: "cerca",
@@ -203,6 +208,7 @@ it: {
   c_select: "chiamare con quale SIM?", decline: "rifiuta", answer: "rispondi", cancel: "annulla", mute: "muto", speaker: "vivavoce", end: "chiudi",
   ch_sms: "Messaggi", ch_call: "Chiamate in arrivo", ch_ongoing: "Chiamata in corso", mms_title: "MMS ricevuto",
   mms_text: "LumiLauncher non apre ancora gli MMS (foto e gruppi).", sms_failed: "SMS non inviato", c_ongoing: "in chiamata — tocca per tornare", sim: "SIM",
+  browser: "browser", br_addr: "cerca o digita un indirizzo", br_newtab: "nuova scheda", br_tabs: "schede", br_favs: "preferiti", br_addfav: "aggiungi ai preferiti", br_delfav: "rimuovi dai preferiti", br_recent: "recenti", br_share: "condividi pagina", br_forward: "avanti", br_empty: "ancora niente qui", br_clear: "cancella recenti", br_download: "download in corso…", br_saved: "salvato in download", br_reload: "aggiorna", br_stop: "interrompi", br_more: "altro", br_close: "chiudi scheda",
 },
 nl: {
   clock_title: "tik om de kleur te wijzigen", all_apps: "alle apps", back: "terug", apps: "apps", search: "zoeken",
@@ -236,6 +242,7 @@ nl: {
   c_select: "bellen met welke SIM?", decline: "weigeren", answer: "opnemen", cancel: "annuleren", mute: "dempen", speaker: "luidspreker", end: "ophangen",
   ch_sms: "Berichten", ch_call: "Inkomende oproepen", ch_ongoing: "Actieve oproep", mms_title: "MMS ontvangen",
   mms_text: "LumiLauncher kan MMS (foto's en groepen) nog niet openen.", sms_failed: "SMS niet verzonden", c_ongoing: "in gesprek — tik om terug te gaan", sim: "SIM",
+  browser: "browser", br_addr: "zoeken of adres invoeren", br_newtab: "nieuw tabblad", br_tabs: "tabbladen", br_favs: "favorieten", br_addfav: "toevoegen aan favorieten", br_delfav: "verwijderen uit favorieten", br_recent: "recent", br_share: "pagina delen", br_forward: "vooruit", br_empty: "hier staat nog niets", br_clear: "recent wissen", br_download: "downloaden…", br_saved: "opgeslagen in downloads", br_reload: "vernieuwen", br_stop: "stoppen", br_more: "meer", br_close: "tabblad sluiten",
 },
 pl: {
   clock_title: "dotknij, aby zmienić kolor", all_apps: "wszystkie aplikacje", back: "wstecz", apps: "aplikacje", search: "szukaj",
@@ -269,6 +276,7 @@ pl: {
   c_select: "dzwonić z której karty SIM?", decline: "odrzuć", answer: "odbierz", cancel: "anuluj", mute: "wycisz", speaker: "głośnik", end: "rozłącz",
   ch_sms: "Wiadomości", ch_call: "Połączenia przychodzące", ch_ongoing: "Trwające połączenie", mms_title: "Odebrano MMS",
   mms_text: "LumiLauncher nie otwiera jeszcze MMS (zdjęcia i grupy).", sms_failed: "Nie wysłano SMS", c_ongoing: "trwa rozmowa — dotknij, aby wrócić", sim: "SIM",
+  browser: "przeglądarka", br_addr: "szukaj lub wpisz adres", br_newtab: "nowa karta", br_tabs: "karty", br_favs: "ulubione", br_addfav: "dodaj do ulubionych", br_delfav: "usuń z ulubionych", br_recent: "ostatnie", br_share: "udostępnij stronę", br_forward: "dalej", br_empty: "na razie nic tu nie ma", br_clear: "wyczyść ostatnie", br_download: "pobieranie…", br_saved: "zapisano w pobranych", br_reload: "odśwież", br_stop: "zatrzymaj", br_more: "więcej", br_close: "zamknij kartę",
 },
 tr: {
   clock_title: "rengi değiştirmek için dokun", all_apps: "tüm uygulamalar", back: "geri", apps: "uygulamalar", search: "ara",
@@ -302,6 +310,7 @@ tr: {
   c_select: "hangi SIM ile aransın?", decline: "reddet", answer: "cevapla", cancel: "iptal", mute: "sessiz", speaker: "hoparlör", end: "kapat",
   ch_sms: "Mesajlar", ch_call: "Gelen aramalar", ch_ongoing: "Devam eden arama", mms_title: "MMS alındı",
   mms_text: "LumiLauncher henüz MMS (fotoğraflar ve gruplar) açamıyor.", sms_failed: "SMS gönderilmedi", c_ongoing: "aramada — dönmek için dokun", sim: "SIM",
+  browser: "tarayıcı", br_addr: "ara veya adres yaz", br_newtab: "yeni sekme", br_tabs: "sekmeler", br_favs: "sık kullanılanlar", br_addfav: "sık kullanılanlara ekle", br_delfav: "sık kullanılanlardan kaldır", br_recent: "son ziyaretler", br_share: "sayfayı paylaş", br_forward: "ileri", br_empty: "burada henüz bir şey yok", br_clear: "son ziyaretleri temizle", br_download: "indiriliyor…", br_saved: "indirilenlere kaydedildi", br_reload: "yenile", br_stop: "durdur", br_more: "daha fazla", br_close: "sekmeyi kapat",
 },
 ru: {
   clock_title: "нажмите, чтобы сменить цвет", all_apps: "все приложения", back: "назад", apps: "приложения", search: "поиск",
@@ -335,6 +344,7 @@ ru: {
   c_select: "звонить с какой SIM?", decline: "отклонить", answer: "ответить", cancel: "отмена", mute: "без звука", speaker: "динамик", end: "завершить",
   ch_sms: "Сообщения", ch_call: "Входящие вызовы", ch_ongoing: "Текущий вызов", mms_title: "Получено MMS",
   mms_text: "LumiLauncher пока не открывает MMS (фото и группы).", sms_failed: "SMS не отправлено", c_ongoing: "идёт разговор — нажмите, чтобы вернуться", sim: "SIM",
+  browser: "браузер", br_addr: "поиск или адрес", br_newtab: "новая вкладка", br_tabs: "вкладки", br_favs: "избранное", br_addfav: "добавить в избранное", br_delfav: "убрать из избранного", br_recent: "недавние", br_share: "поделиться страницей", br_forward: "вперёд", br_empty: "здесь пока ничего нет", br_clear: "очистить недавние", br_download: "загрузка…", br_saved: "сохранено в загрузках", br_reload: "обновить", br_stop: "остановить", br_more: "ещё", br_close: "закрыть вкладку",
 },
 uk: {
   clock_title: "торкніться, щоб змінити колір", all_apps: "усі застосунки", back: "назад", apps: "застосунки", search: "пошук",
@@ -368,6 +378,7 @@ uk: {
   c_select: "дзвонити з якої SIM?", decline: "відхилити", answer: "відповісти", cancel: "скасувати", mute: "без звуку", speaker: "динамік", end: "завершити",
   ch_sms: "Повідомлення", ch_call: "Вхідні виклики", ch_ongoing: "Поточний виклик", mms_title: "Отримано MMS",
   mms_text: "LumiLauncher поки не відкриває MMS (фото та групи).", sms_failed: "SMS не надіслано", c_ongoing: "триває розмова — торкніться, щоб повернутися", sim: "SIM",
+  browser: "браузер", br_addr: "пошук або адреса", br_newtab: "нова вкладка", br_tabs: "вкладки", br_favs: "вибране", br_addfav: "додати до вибраного", br_delfav: "прибрати з вибраного", br_recent: "нещодавні", br_share: "поділитися сторінкою", br_forward: "вперед", br_empty: "тут поки нічого немає", br_clear: "очистити нещодавні", br_download: "завантаження…", br_saved: "збережено в завантаженнях", br_reload: "оновити", br_stop: "зупинити", br_more: "ще", br_close: "закрити вкладку",
 },
 ja: {
   clock_title: "タップして色を変更", all_apps: "すべてのアプリ", back: "戻る", apps: "アプリ", search: "検索",
@@ -401,6 +412,7 @@ ja: {
   c_select: "どの SIM で発信しますか？", decline: "拒否", answer: "応答", cancel: "キャンセル", mute: "ミュート", speaker: "スピーカー", end: "終了",
   ch_sms: "メッセージ", ch_call: "着信", ch_ongoing: "通話中", mms_title: "MMS を受信",
   mms_text: "LumiLauncher はまだ MMS（写真やグループ）を開けません。", sms_failed: "SMS を送信できませんでした", c_ongoing: "通話中 — タップして戻る", sim: "SIM",
+  browser: "ブラウザー", br_addr: "検索またはアドレスを入力", br_newtab: "新しいタブ", br_tabs: "タブ", br_favs: "お気に入り", br_addfav: "お気に入りに追加", br_delfav: "お気に入りから削除", br_recent: "履歴", br_share: "ページを共有", br_forward: "進む", br_empty: "まだ何もありません", br_clear: "履歴を消去", br_download: "ダウンロード中…", br_saved: "ダウンロードに保存しました", br_reload: "再読み込み", br_stop: "停止", br_more: "その他", br_close: "タブを閉じる",
 },
 zh: {
   clock_title: "点按以更换颜色", all_apps: "所有应用", back: "返回", apps: "应用", search: "搜索",
@@ -434,6 +446,7 @@ zh: {
   c_select: "用哪张 SIM 卡拨打？", decline: "拒接", answer: "接听", cancel: "取消", mute: "静音", speaker: "免提", end: "挂断",
   ch_sms: "短信", ch_call: "来电", ch_ongoing: "通话中", mms_title: "收到彩信",
   mms_text: "LumiLauncher 暂时还不能打开彩信（图片和群组）。", sms_failed: "短信未发送", c_ongoing: "通话中 — 点按返回", sim: "SIM",
+  browser: "浏览器", br_addr: "搜索或输入网址", br_newtab: "新标签页", br_tabs: "标签页", br_favs: "收藏夹", br_addfav: "添加到收藏夹", br_delfav: "从收藏夹移除", br_recent: "最近访问", br_share: "分享页面", br_forward: "前进", br_empty: "这里还没有内容", br_clear: "清除最近访问", br_download: "正在下载…", br_saved: "已保存到下载", br_reload: "刷新", br_stop: "停止", br_more: "更多", br_close: "关闭标签页",
 },
 ko: {
   clock_title: "탭하여 색상 변경", all_apps: "모든 앱", back: "뒤로", apps: "앱", search: "검색",
@@ -467,6 +480,7 @@ ko: {
   c_select: "어느 SIM으로 걸까요?", decline: "거절", answer: "받기", cancel: "취소", mute: "음소거", speaker: "스피커", end: "종료",
   ch_sms: "메시지", ch_call: "수신 전화", ch_ongoing: "통화 중", mms_title: "MMS 수신",
   mms_text: "LumiLauncher는 아직 MMS(사진, 그룹)를 열 수 없어요.", sms_failed: "SMS를 보내지 못했어요", c_ongoing: "통화 중 — 탭하여 돌아가기", sim: "SIM",
+  browser: "브라우저", br_addr: "검색하거나 주소 입력", br_newtab: "새 탭", br_tabs: "탭", br_favs: "즐겨찾기", br_addfav: "즐겨찾기에 추가", br_delfav: "즐겨찾기에서 삭제", br_recent: "최근 기록", br_share: "페이지 공유", br_forward: "앞으로", br_empty: "아직 아무것도 없어요", br_clear: "최근 기록 지우기", br_download: "다운로드 중…", br_saved: "다운로드에 저장했어요", br_reload: "새로 고침", br_stop: "중지", br_more: "더 보기", br_close: "탭 닫기",
 },
 };
 

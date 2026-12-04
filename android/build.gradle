@@ -1,0 +1,35 @@
+// O app é um módulo só, com as pastas de sempre (src, res, AndroidManifest.xml).
+// build.sh copia o launcher (html, fontes, vídeos) para assets-gen antes de chamar o Gradle.
+plugins { id "com.android.application" version "9.5.3" }
+
+android {
+    namespace = "com.lumilauncher"
+    compileSdk { version = release(37) { minorApiLevel = 2 } } // o GeckoView 161 pede 37.2
+    defaultConfig {
+        applicationId = "com.lumilauncher"
+        minSdk = 26
+        targetSdk = 34
+        versionCode = 6
+        versionName = "1.5"
+        ndk { abiFilters "arm64-v8a" } // o GeckoView vem só para arm64 (praticamente todo celular atual)
+    }
+    sourceSets {
+        main {
+            manifest.srcFile "AndroidManifest.xml"
+            java.srcDirs = ["src"]
+            res.srcDirs = ["res"]
+            assets.srcDirs = ["assets-gen"]
+        }
+    }
+    buildTypes {
+        // chave de depuração padrão do Android: serve pra instalar no seu celular, não pra Play Store
+        release { signingConfig = signingConfigs.debug; minifyEnabled = false }
+    }
+    compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+    lint { checkReleaseBuilds = false }
+    packaging { jniLibs { useLegacyPackaging = true } } // bibliotecas do Gecko comprimidas: APK bem menor pra baixar (o Android extrai na instalação)
+}
+
+dependencies {
+    implementation "org.mozilla.geckoview:geckoview-arm64-v8a:161.0.20261130185826" // motor do Firefox, para o navegador
+}

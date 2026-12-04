@@ -3,3 +3,6 @@ android/build/
 *.idsig
 .claude/
 node_modules/
+android/assets-gen/
+android/.gradle/
+android/local.properties
