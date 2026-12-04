@@ -43,19 +43,36 @@ public class MainActivity extends Activity {
     private String pending; // JS pedido antes da página carregar
     private static final int REQ_PERMS = 1, REQ_ROLE = 10;
     private static final HashMap<String, String> ICONS = new HashMap<>(); // silhuetas já geradas
+    private static final java.util.concurrent.ExecutorService BG = java.util.concurrent.Executors.newSingleThreadExecutor(); // ícones fora da thread do JS
+    private static String APPS; // lista de apps em cache; refeita quando um app é instalado, removido ou atualizado
+    private static int appsGen;
+    private final android.content.BroadcastReceiver pkgs = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(android.content.Context c, Intent i) {
+            synchronized (MainActivity.class) { APPS = null; appsGen++; }
+            String pkg = i.getData() != null ? i.getData().getSchemeSpecificPart() : null;
+            if (pkg != null) synchronized (ICONS) { ICONS.keySet().removeIf(new java.util.function.Predicate<String>() { public boolean test(String k) { return k.startsWith(pkg + "/"); } }); }
+        }
+    };
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         live = this;
+        synchronized (MainActivity.class) { APPS = null; appsGen++; } // idioma do sistema pode ter mudado (nomes dos apps)
+        android.content.IntentFilter f = new android.content.IntentFilter();
+        f.addAction(Intent.ACTION_PACKAGE_ADDED); f.addAction(Intent.ACTION_PACKAGE_REMOVED);
+        f.addAction(Intent.ACTION_PACKAGE_CHANGED); f.addAction(Intent.ACTION_PACKAGE_REPLACED);
+        f.addDataScheme("package");
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(pkgs, f, RECEIVER_EXPORTED); else registerReceiver(pkgs, f);
         Q.channels(this);
         getWindow().setStatusBarColor(Color.BLACK);
         getWindow().setNavigationBarColor(Color.BLACK);
         web = new WebView(this);
         web.setBackgroundColor(Color.BLACK);
         web.setOnLongClickListener(new android.view.View.OnLongClickListener() { // sem lambda: android.jar não tem LambdaMetafactory
-            public boolean onLongClick(android.view.View v) { return true; }
-        }); // segurar = fixar app (tratado no JS), sem seleção de texto
+            public boolean onLongClick(android.view.View v) { return web.getHitTestResult().getType() != WebView.HitTestResult.EDIT_TEXT_TYPE; }
+        }); // segurar = fixar app (tratado no JS); em campo de texto continua dando pra selecionar e colar
+        web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false); // launcher: o Android não mata a página enquanto se usa outro app, a volta é instantânea
         web.setHapticFeedbackEnabled(false);
         web.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView v, String url) {
@@ -75,11 +92,11 @@ public class MainActivity extends Activity {
         // os pedidos de app padrão saem da introdução (botão "tornar padrão"), não mais sozinhos na abertura
     }
 
-    @Override protected void onDestroy() { if (live == this) live = null; super.onDestroy(); }
+    @Override protected void onDestroy() { if (live == this) live = null; try { unregisterReceiver(pkgs); } catch (Exception ignored) { } super.onDestroy(); }
 
     @Override protected void onResume() {
         super.onResume();
-        js("window.loadApps && loadApps(); window.refreshApp && refreshApp(); window.onShow && onShow()"); // pega mudanças enquanto estava fora e entra girando
+        js("window.loadApps && loadApps(true); window.refreshApp && refreshApp(); window.onShow && onShow()"); // lista só refaz se algum app mudou; entra girando
     }
 
     @Override protected void onNewIntent(Intent intent) {
@@ -158,8 +175,11 @@ public class MainActivity extends Activity {
     private boolean granted(String p) { return checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }
 
     class Bridge {
+        @JavascriptInterface public boolean is24h() { return android.text.format.DateFormat.is24HourFormat(MainActivity.this); } // formato "automático" do relógio
+        @JavascriptInterface public int appsGen() { synchronized (MainActivity.class) { return appsGen; } }
         @JavascriptInterface
         public String apps() {
+            synchronized (MainActivity.class) { if (APPS != null) return APPS; }
             PackageManager pm = getPackageManager();
             Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
             JSONArray out = new JSONArray();
@@ -172,7 +192,28 @@ public class MainActivity extends Activity {
                         .put("c", r.activityInfo.name));
                 } catch (Exception ignored) { }
             }
-            return out.toString();
+            String json = out.toString();
+            synchronized (MainActivity.class) { APPS = json; }
+            return json;
+        }
+
+        // Pede vários ícones de uma vez: são gerados em segundo plano (e guardados em disco) e voltam aos poucos pro JS.
+        @JavascriptInterface
+        public void icons(final String keysJson) {
+            BG.execute(new Runnable() { public void run() {
+                try {
+                    JSONArray ks = new JSONArray(keysJson);
+                    JSONObject batch = new JSONObject();
+                    for (int i = 0; i < ks.length(); i++) {
+                        String k = ks.getString(i); int sl = k.indexOf('/');
+                        if (sl > 0) batch.put(k, icon(k.substring(0, sl), k.substring(sl + 1)));
+                        if (batch.length() >= 12 || i == ks.length() - 1) {
+                            final String b = batch.toString(); batch = new JSONObject();
+                            runOnUiThread(new Runnable() { public void run() { js("window.iconsReady && iconsReady(" + b + ")"); } });
+                        }
+                    }
+                } catch (Exception ignored) { }
+            } });
         }
 
         // Silhueta branca do ícone (PNG em data URL); o JS pinta o fundo com a cor de realce.
@@ -180,6 +221,17 @@ public class MainActivity extends Activity {
         public String icon(String pkg, String cls) {
             String key = pkg + "/" + cls;
             synchronized (ICONS) { if (ICONS.containsKey(key)) return ICONS.get(key); }
+            // cache em disco, invalidado quando o app é atualizado (ou quando o desenho dos ícones muda: "v1")
+            java.io.File file = null;
+            try {
+                long stamp = getPackageManager().getPackageInfo(pkg, 0).lastUpdateTime;
+                file = new java.io.File(getCacheDir(), "icons/v1_" + Integer.toHexString(key.hashCode()) + "_" + stamp);
+                if (file.exists()) {
+                    String cached = new String(java.nio.file.Files.readAllBytes(file.toPath()), "UTF-8");
+                    synchronized (ICONS) { ICONS.put(key, cached); }
+                    return cached;
+                }
+            } catch (Exception ignored) { }
             String out = "";
             try {
                 Drawable d = getPackageManager().getActivityIcon(new ComponentName(pkg, cls));
@@ -224,11 +276,17 @@ public class MainActivity extends Activity {
                 }
                 int filled = 0;
                 for (int p : px) if ((p >>> 24) > 128) filled++;
-                if (filled > px.length * 0.85) { synchronized (ICONS) { ICONS.put(key, ""); } return ""; } // virou bloco: o JS mostra a inicial
-                b.setPixels(px, 0, S, 0, 0, S, S);
-                ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-                b.compress(Bitmap.CompressFormat.PNG, 100, bytes);
-                out = "data:image/png;base64," + Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP);
+                if (filled <= px.length * 0.85) { // virou bloco: fica "" e o JS mostra a inicial
+                    b.setPixels(px, 0, S, 0, 0, S, S);
+                    ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+                    b.compress(Bitmap.CompressFormat.PNG, 100, bytes);
+                    out = "data:image/png;base64," + Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP);
+                }
+                b.recycle();
+                if (file != null) {
+                    file.getParentFile().mkdirs();
+                    java.nio.file.Files.write(file.toPath(), out.getBytes("UTF-8"));
+                }
             } catch (Exception ignored) { }
             synchronized (ICONS) { ICONS.put(key, out); }
             return out;
@@ -261,7 +319,7 @@ public class MainActivity extends Activity {
             } });
         }
         @JavascriptInterface public void pickWallpaper() {
-            try { startActivity(Intent.createChooser(new Intent(Intent.ACTION_SET_WALLPAPER), "papel de parede").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+            try { startActivity(Intent.createChooser(new Intent(Intent.ACTION_SET_WALLPAPER), Q.s(MainActivity.this, "wallpaper", "papel de parede")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
             catch (Exception ignored) { }
         }
 

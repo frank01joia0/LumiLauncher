@@ -152,6 +152,8 @@
   .ob-langs li small { font-family:var(--regular); font-size:13px; color:var(--dim); margin-left:8px; }
   .ob-langs li.on { color:var(--accent); }
   .ob-video { flex:1; min-height:0; width:100%; object-fit:contain; margin:0 0 12px; }
+  .clockset b { font-family:var(--regular); font-weight:400; font-size:16px; color:var(--accent); }
+  .ob-page .clockset { margin:0 0 14px; }
   .ob-bar { margin-top:auto; display:flex; justify-content:flex-end; gap:8px; }
   .phone.onboarding .toast { z-index:9; bottom:96px; } /* aviso acima dos botões da introdução */
   .jump button { aspect-ratio:1; border:0; background:var(--accent); color:#fff; font-family:var(--light); font-weight:300; font-size:30px; display:flex; align-items:flex-end; padding:0 8px 6px; cursor:pointer; }
@@ -225,6 +227,7 @@
     <label class="custom"><input type="color" id="custom"> <span data-t="other_color"></span></label>
     <div class="setting wallset"><span data-t="wallpaper"></span><div class="tog walltog"></div></div>
     <div class="pickwall wallpick"><b>→</b> <span data-t="choose_image"></span></div>
+    <div class="setting clockset"><span data-t="clock_fmt"></span><b></b></div>
     <div class="pickwall" id="langlink"><b>→</b> <span data-t="language"></span>: <span id="langcur"></span></div>
     <div class="pickwall" id="replay"><b>→</b> <span data-t="replay"></span></div>
     <div class="hint" style="margin-top:auto" onclick="pick(false)"><b>←</b> <span data-t="done"></span></div>
@@ -236,6 +239,7 @@
       <div class="ob-title" data-t="language"></div>
       <p class="ob-text" data-t="ob_lang_text"></p>
       <ul class="ob-langs" id="ob-langs"></ul>
+      <div class="setting clockset"><span data-t="clock_fmt"></span><b></b></div>
       <div class="ob-bar"><button class="btn" data-next data-t="next"></button></div>
     </section>
     <section class="ob-page">
@@ -314,22 +318,24 @@ const icons=new Map([
   ["lumi.notas/app", glyph("M5 3h10l4 4v14H5zm3 7v1.5h8V10zm0 4v1.5h8V14zm0-8v1.5h5V6z")],
 ]);
 const PERSON=glyph("M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5z");
-let iconQueue=[];
 function paintIcon(e, v){
   if(v==='none'){ e.classList.add('noic'); e.dataset.l=e.textContent.trim()[0]||''; } else e.style.setProperty('--ic', v);
 }
+// ícones dos apps: pedidos em lote ao Java, que gera em segundo plano (com cache em disco) e devolve aos poucos em iconsReady
+const iconWait=new Map(), iconAsk=[]; let iconAskT=0;
 function setIcon(e, k){
   if(icons.has(k)) return paintIcon(e, icons.get(k));
-  if(!has('icon')) return paintIcon(e, 'none');
-  iconQueue.push([e,k]); if(iconQueue.length===1) setTimeout(drainIcons, 0);
+  if(!has('icons')) return paintIcon(e, 'none');
+  const w=iconWait.get(k); if(w) return w.push(e);
+  iconWait.set(k, [e]); iconAsk.push(k);
+  if(!iconAskT) iconAskT=setTimeout(()=>{ iconAskT=0; Android.icons(JSON.stringify(iconAsk.splice(0))); }, 0);
 }
-function drainIcons(){ // aos poucos, pra gaveta não travar na primeira vez
-  iconQueue.splice(0,8).forEach(([e,k])=>{
-    if(!icons.has(k)){ const [p,c]=k.split('/'); const d=Android.icon(p,c); icons.set(k, d ? `url("${d}")` : 'none'); }
-    paintIcon(e, icons.get(k));
-  });
-  if(iconQueue.length) setTimeout(drainIcons, 16);
-}
+window.iconsReady=m=>{
+  for(const [k, d] of Object.entries(m)){
+    const v=d ? `url("${d}")` : 'none'; icons.set(k, v);
+    (iconWait.get(k)||[]).forEach(e=>e.isConnected && paintIcon(e, v)); iconWait.delete(k);
+  }
+};
 // só entra o que está instalado; recalculado a cada abertura, então um app instalado depois aparece sozinho
 const homeFavs = () => favs ?? DEFAULTS.map(([n,p])=>(p.split(' ').map(pk=>apps.find(a=>a.k.startsWith(pk+'/'))).find(Boolean) ?? apps.find(a=>n.split('|').some(x=>norm(a.n)===norm(x))))?.k).filter((k,i,l)=>k && l.indexOf(k)===i);
 // paleta de realce clássica do Windows Phone
@@ -460,7 +466,14 @@ function renderAll(filter=''){ return lettered($('all'), apps, filter, li); }
 $('q').oninput=e=>renderAll(e.target.value);
 $('q').onkeydown=e=>{ if(e.key==='Enter'){ const f=renderAll(e.target.value); if(e.target.value && f.length) launch(f[0]); } }; // só abre se apertar enter
 
-function loadApps(){
+let appsSeen=-1; // geração da lista de apps no Java; só refaz a gaveta quando algum app mudou
+function loadApps(onlyIfChanged){
+  if(has('appsGen')){
+    const g=Android.appsGen();
+    if(onlyIfChanged && g===appsSeen) return;
+    if(appsSeen>=0 && g!==appsSeen) for(const k of icons.keys()) if(!k.startsWith('lumi.')) icons.delete(k); // app atualizado pode ter ícone novo
+    appsSeen=g;
+  }
   apps = [...internal(), ...(native ? JSON.parse(Android.apps()).map(a=>({n:a.n, k:a.p+'/'+a.c})) : demo().apps.map(n=>({n, k:n})))];
   apps.sort((a,b)=>a.n.localeCompare(b.n, LOCALE(L)));
   renderFav(); renderAll($('q').value);
@@ -475,6 +488,7 @@ const onOpen={
 };
 // o Java chama quando chega SMS, uma permissão é concedida ou o LumiLauncher volta pra frente
 function refreshApp(){
+  tick(); // o relógio pode ter parado enquanto o launcher estava em segundo plano
   if(onboarding()) renderRoles();
   renderFav(); // contadores
   const open=id=>stack.includes($('app-'+id));
@@ -705,7 +719,7 @@ function saveNote(){
 $('editor').oninput=e=>{ note.txt=e.target.value; note.at=Date.now(); saveNote(); };
 $('app-nota').onclose=()=>{ saveNote(); renderNotes(); };
 
-loadApps();
+// a lista de apps carrega no applyLang(), lá no fim (uma vez só)
 
 function setOpen(open){ $('phone').classList.toggle('open',open); if(!open){ $('q').value=''; renderAll(); } layer(); }
 // só a tela do topo fica visível: com papel de parede as listas são translúcidas e não podem mostrar a de baixo
@@ -754,12 +768,20 @@ $('clock').onclick=()=>pick(true);
 let saved=null; try{ saved=localStorage.getItem('accent'); }catch{}
 setAccent(saved || '#1ba1e2');
 
+// formato da hora: automático (o do Android; no navegador, o do idioma), 24 ou 12 horas
+let clockFmt=store.get('clockFmt', 'auto');
+const hourOpts=()=>clockFmt==='24' ? {hourCycle:'h23'} : clockFmt==='12' ? {hour12:true}
+  : has('is24h') ? (Android.is24h() ? {hourCycle:'h23'} : {hour12:true}) : {};
+function setClockFmt(f){ clockFmt=f; store.set('clockFmt', f); tick(); renderClockFmt(); }
+function renderClockFmt(){ document.querySelectorAll('.clockset b').forEach(b=>b.textContent=t('fmt_'+clockFmt)); }
+document.querySelectorAll('.clockset').forEach(e=>e.onclick=()=>setClockFmt({auto:'24', '24':'12', '12':'auto'}[clockFmt]));
 function tick(){
-  const d=new Date(), hm=d.toLocaleTimeString(LOCALE(L),{hour:'2-digit',minute:'2-digit'});
+  const d=new Date(), hm=d.toLocaleTimeString(LOCALE(L),{hour:'numeric', minute:'2-digit', ...hourOpts()});
   $('clock').textContent=hm; $('st').textContent=hm;
   $('date').textContent=d.toLocaleDateString(LOCALE(L),{weekday:'long',day:'numeric',month:'long'});
+  clearTimeout(tick.t); tick.t=setTimeout(tick, 60050 - Date.now()%60000); // na virada do minuto, não até 10 s depois
 }
-tick(); setInterval(tick,10000);
+tick();
 // ---- introdução: aparece na primeira abertura (e pelo "ver a introdução de novo") ----
 const pages=[...document.querySelectorAll('.ob-page')];
 let ob=0, obBusy=false, demoRoles={home:true, dialer:false, sms:false};
@@ -816,7 +838,7 @@ const markAccent=()=>[...$('ob-grid').children].forEach(b=>b.setAttribute('aria-
 $('ob-grid').addEventListener('click', markAccent); markAccent();
 
 // ---- idioma ----
-const JAVA_KEYS=['ch_sms','ch_call','ch_ongoing','mms_title','mms_text','sms_failed','c_ringing','c_ongoing','sim'];
+const JAVA_KEYS=['wallpaper','ch_sms','ch_call','ch_ongoing','mms_title','mms_text','sms_failed','c_ringing','c_ongoing','sim'];
 function applyLang(){
   L=resolveLang(langPref); t=makeT(L); document.documentElement.lang=LOCALE(L);
   document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
@@ -825,6 +847,7 @@ function applyLang(){
   document.querySelectorAll('[data-tt]').forEach(e=>e.title=t(e.dataset.tt));
   document.querySelectorAll('#grid button, #ob-grid button').forEach(b=>b.setAttribute('aria-label', t('color', {c:b.dataset.c})));
   $('langcur').textContent=langPref==='system' ? t('system_lang') : LANG_NAMES[langPref];
+  renderClockFmt();
   loadApps(); tick(); refreshApp();
   if(stack.includes($('app-notas'))) renderNotes();
   if(onboarding()) obShow(ob);
