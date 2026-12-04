@@ -49,7 +49,7 @@ public class CallService extends InCallService {
         Notification.Builder b = new Notification.Builder(this, ringing ? Q.CH_CALL : Q.CH_ONGOING)
             .setSmallIcon(android.R.drawable.sym_call_incoming)
             .setContentTitle(who != null ? who : num)
-            .setContentText(ringing ? "chamada recebida" : "em ligação — toque para voltar")
+            .setContentText(ringing ? Q.s(this, "c_ringing", "chamada recebida") : Q.s(this, "c_ongoing", "em ligação — toque para voltar"))
             .setCategory(Notification.CATEGORY_CALL)
             .setContentIntent(pi).setOngoing(true);
         if (ringing) b.setFullScreenIntent(pi, true); // tela bloqueada: abre a tela de ligação direto

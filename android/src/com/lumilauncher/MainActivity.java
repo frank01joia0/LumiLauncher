@@ -268,6 +268,16 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void askRoles() {
             runOnUiThread(new Runnable() { public void run() { askRole(0); } });
         }
+        // textos das notificações e da tela de chamada no idioma escolhido no launcher
+        @JavascriptInterface public void setStrings(String json) {
+            try {
+                JSONObject o = new JSONObject(json);
+                android.content.SharedPreferences.Editor e = getSharedPreferences("i18n", MODE_PRIVATE).edit();
+                for (java.util.Iterator<String> it = o.keys(); it.hasNext(); ) { String k = it.next(); e.putString(k, o.getString(k)); }
+                e.apply();
+                Q.channels(MainActivity.this); // renomeia os canais de notificação
+            } catch (Exception ignored) { }
+        }
         @JavascriptInterface public String roles() {
             if (Build.VERSION.SDK_INT < 29) return "{}";
             RoleManager rm = getSystemService(RoleManager.class);

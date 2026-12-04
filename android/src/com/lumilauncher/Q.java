@@ -29,13 +29,16 @@ import java.util.ArrayList;
 public class Q {
     static final String CH_SMS = "sms", CH_CALL = "call", CH_ONGOING = "ongoing";
 
+    // textos traduzidos que o launcher manda (Android.setStrings); sem eles, português
+    static String s(Context c, String key, String def) { return c.getSharedPreferences("i18n", Context.MODE_PRIVATE).getString(key, def); }
+
     static void channels(Context c) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(CH_SMS, "Mensagens", NotificationManager.IMPORTANCE_HIGH));
-        NotificationChannel call = new NotificationChannel(CH_CALL, "Chamadas recebidas", NotificationManager.IMPORTANCE_HIGH);
+        nm.createNotificationChannel(new NotificationChannel(CH_SMS, s(c, "ch_sms", "Mensagens"), NotificationManager.IMPORTANCE_HIGH));
+        NotificationChannel call = new NotificationChannel(CH_CALL, s(c, "ch_call", "Chamadas recebidas"), NotificationManager.IMPORTANCE_HIGH);
         call.setSound(null, null); // quem toca o toque é o próprio sistema (Telecom)
         nm.createNotificationChannel(call);
-        nm.createNotificationChannel(new NotificationChannel(CH_ONGOING, "Chamada em andamento", NotificationManager.IMPORTANCE_LOW));
+        nm.createNotificationChannel(new NotificationChannel(CH_ONGOING, s(c, "ch_ongoing", "Chamada em andamento"), NotificationManager.IMPORTANCE_LOW));
     }
 
     // Vibração em todo toque, menos no modo silencioso. kind: "tick" (toque), "click", "long" (segurar).
@@ -150,7 +153,7 @@ public class Q {
     // shortcut: MMS (fotos, grupos) não é baixado, só avisado; implementar o download do MMS se for usar o LumiLauncher como SMS padrão no dia a dia.
     public static class MmsIn extends BroadcastReceiver {
         @Override public void onReceive(Context c, Intent i) {
-            notifySms(c, 0, "MMS recebido", "O LumiLauncher ainda não abre MMS (fotos e grupos).");
+            notifySms(c, 0, s(c, "mms_title", "MMS recebido"), s(c, "mms_text", "O LumiLauncher ainda não abre MMS (fotos e grupos)."));
         }
     }
 
@@ -164,7 +167,7 @@ public class Q {
                 v.put(Telephony.Sms.TYPE, ok ? Telephony.Sms.MESSAGE_TYPE_SENT : Telephony.Sms.MESSAGE_TYPE_FAILED);
                 try { c.getContentResolver().update(row, v, null, null); } catch (Exception ignored) { }
             }
-            if (!ok) Toast.makeText(c, "SMS não enviado", Toast.LENGTH_LONG).show();
+            if (!ok) Toast.makeText(c, s(c, "sms_failed", "SMS não enviado"), Toast.LENGTH_LONG).show();
             MainActivity.refresh();
         }
     }

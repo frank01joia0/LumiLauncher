@@ -76,7 +76,7 @@ public class CallActivity extends Activity {
                     JSONArray names = new JSONArray();
                     TelecomManager tm = getSystemService(TelecomManager.class);
                     for (int i = 0; i < sims.size(); i++) {
-                        String label = "chip " + (i + 1);
+                        String label = Q.s(CallActivity.this, "sim", "chip") + " " + (i + 1);
                         try { PhoneAccount pa = tm.getPhoneAccount(sims.get(i)); if (pa != null) label += " · " + pa.getLabel(); } catch (Exception ignored) { }
                         names.put(label);
                     }

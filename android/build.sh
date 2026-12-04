@@ -8,7 +8,7 @@ JAR="$SDK/platforms/android-34/android.jar"
 KS="$HOME/.android/debug.keystore"
 
 rm -rf build && mkdir -p build/classes build/assets
-cp ../launcher.html build/assets/index.html && cp ../call.html build/assets/
+cp ../launcher.html build/assets/index.html && cp ../call.html ../i18n.js build/assets/
 cp -r ../fonts build/assets/
 
 "$BT/aapt2" compile --dir res -o build/res.zip

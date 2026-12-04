@@ -77,7 +77,7 @@ const cap = t => js(`cap(${JSON.stringify(t)})`);
 // ================= roteiro =================
 await cdp('Page.navigate', { url: `${BASE}/launcher.html` });
 await sleep(800);
-await js(`localStorage.clear(); localStorage.setItem('accent','#1ba1e2'); localStorage.setItem('onboarded','true')`); // pula a introdução
+await js(`localStorage.clear(); localStorage.setItem('accent','#1ba1e2'); localStorage.setItem('onboarded','true'); localStorage.setItem('lang','"pt"')`); // pula a introdução; dados de exemplo são em português
 await cdp('Page.reload'); await sleep(600);
 await js(STAGE);
 await js(`document.querySelectorAll('.fav li').forEach(e=>e.style.opacity=0)`); // a entrada fica pra quando a gravação começar

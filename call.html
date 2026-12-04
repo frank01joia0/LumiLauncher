@@ -34,19 +34,23 @@
 </head>
 <body>
 <div class="phone">
-  <div class="apptitle">telefone</div>
+  <div class="apptitle" id="title"></div>
   <div class="name" id="name"></div>
   <div class="num" id="num"></div>
   <div class="state" id="state"></div>
   <div class="bar" id="bar"></div>
 </div>
+<script src="i18n.js"></script>
 <script>
 const native = !!window.Call; // ponte Java da tela de ligação; sem ela é o preview com uma chamada de exemplo
 if(native) document.body.classList.add('native');
 try{ const a=localStorage.getItem('accent'); if(a) document.documentElement.style.setProperty('--accent',a); }catch{} // mesma cor do launcher
 const $ = id => document.getElementById(id);
+// mesmo idioma escolhido no launcher (o localStorage é compartilhado)
+let pref='system'; try{ pref=JSON.parse(localStorage.getItem('lang')) || 'system'; }catch{}
+const L=resolveLang(pref), t=makeT(L); document.documentElement.lang=LOCALE(L); $('title').textContent=t('phone');
 
-let demo = {n:"Mãe", t:"+55 11 92222-4545", s:"ringing", since:0, mute:false, spk:false, sims:["chip 1 · vivo","chip 2 · claro"]};
+let demo = {n:"Mãe", t:"+55 11 92222-4545", s:"ringing", since:0, mute:false, spk:false, sims:["SIM 1","SIM 2"]};
 const api = native ? {
   state:()=>JSON.parse(Call.state()), answer:()=>Call.answer(), reject:()=>Call.reject(), hangup:()=>Call.hangup(),
   mute:v=>Call.mute(v), speaker:v=>Call.speaker(v), dtmf:d=>Call.dtmf(d), sim:i=>Call.selectSim(i), close:()=>Call.close(),
@@ -67,21 +71,21 @@ function clock(){
 }
 function update(){
   st=api.state();
-  $('name').textContent=(st.n || st.t || 'número oculto').toLowerCase();
+  $('name').textContent=(st.n || st.t || t('hidden_number')).toLowerCase();
   $('num').textContent=st.n ? st.t : '';
-  $('state').textContent={ringing:'chamada recebida', dialing:'chamando…', hold:'em espera', ended:'chamada encerrada', select:'ligar usando qual chip?'}[st.s] ?? '';
+  $('state').textContent={ringing:t('c_ringing'), dialing:t('c_dialing'), hold:t('c_hold'), ended:t('c_ended'), select:t('c_select')}[st.s] ?? '';
   clock();
   const bar=$('bar'); bar.replaceChildren();
-  if(st.s==='ringing') bar.append(group('two', [btn('recusar','',api.reject), btn('atender','go',api.answer)]));
-  else if(st.s==='select') { (st.sims||[]).forEach((s,i)=>bar.append(btn(s.toLowerCase(),'sim',()=>api.sim(i)))); bar.append(btn('cancelar','end',api.hangup)); }
+  if(st.s==='ringing') bar.append(group('two', [btn(t('decline'),'',api.reject), btn(t('answer'),'go',api.answer)]));
+  else if(st.s==='select') { (st.sims||[]).forEach((s,i)=>bar.append(btn(s.toLowerCase(),'sim',()=>api.sim(i)))); bar.append(btn(t('cancel'),'end',api.hangup)); }
   else if(st.s!=='ended') {
     if(keypad) bar.append(group('keys', "123456789*0#".split('').map(k=>btn(k,'',()=>api.dtmf(k)))));
     bar.append(group('tiles', [
-      btn('mudo', st.mute?'on':'', ()=>api.mute(!st.mute)),
-      btn('viva-voz', st.spk?'on':'', ()=>api.speaker(!st.spk)),
-      btn('teclado', keypad?'on':'', ()=>{ keypad=!keypad; update(); }),
+      btn(t('mute'), st.mute?'on':'', ()=>api.mute(!st.mute)),
+      btn(t('speaker'), st.spk?'on':'', ()=>api.speaker(!st.spk)),
+      btn(t('keypad'), keypad?'on':'', ()=>{ keypad=!keypad; update(); }),
     ]));
-    bar.append(btn('encerrar','end',api.hangup));
+    bar.append(btn(t('end'),'end',api.hangup));
   } else if(!closing) { closing=true; keypad=false; setTimeout(()=>{ closing=false; api.close(); }, 1200); }
 }
 window.update=update; // o Java chama quando o estado da chamada muda

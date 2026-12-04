@@ -43,6 +43,10 @@
   /* seletor de realce */
   .picker { position:absolute; inset:0; background:#000e; z-index:4; padding:70px 28px 28px; display:none; flex-direction:column; }
   .phone.picking .picker { display:flex; }
+  .picker { overflow-y:auto; scrollbar-width:none; } /* idiomas com palavras longas não cortam o fim */
+  .title, .ob-title { overflow-wrap:anywhere; }
+  :lang(ja) .title, :lang(zh-CN) .title, :lang(ko) .title { font-size:36px; letter-spacing:0; }
+  :lang(ja) .ob-title, :lang(zh-CN) .ob-title, :lang(ko) .ob-title { font-size:42px; letter-spacing:0; }
   .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:12px 0 20px; }
   .grid button { aspect-ratio:1; border:3px solid transparent; cursor:pointer; padding:0; }
   .grid button[aria-pressed=true] { border-color:#fff; }
@@ -95,7 +99,7 @@
   .screen { transition:transform .2s cubic-bezier(.1,.9,.2,1); }
   .phone.menuing .screen { transform:scale(.94); }
   .scrim { position:absolute; inset:0; z-index:6; display:none; }
-  .menu { position:absolute; left:0; right:0; z-index:7; display:none; background:#fff; color:#000; padding:8px 28px; transform-origin:50% 0; }
+  .menu { position:absolute; left:0; right:0; z-index:7; display:none; max-height:70%; overflow-y:auto; background:#fff; color:#000; padding:8px 28px; transform-origin:50% 0; }
   .phone.menuing .scrim, .phone.menuing .menu { display:block; }
   .menu button { display:block; width:100%; text-align:left; background:none; border:0; color:#000; font-family:var(--light); font-weight:300; font-size:24px; padding:9px 0; cursor:pointer; }
   /* grade de letras pra pular na lista (toque num quadrado de letra) */
@@ -143,6 +147,10 @@
   .ob-tips li { padding:7px 0; }
   .ob-tips .t { font-family:var(--light); font-weight:300; font-size:22px; }
   .ob-tips .s { color:var(--dim); font-size:14px; }
+  .ob-langs { list-style:none; padding:0; margin:4px 0 12px; overflow-y:auto; flex:1; min-height:0; scrollbar-width:none; }
+  .ob-langs li { font-family:var(--light); font-weight:300; font-size:24px; padding:5px 0; cursor:pointer; }
+  .ob-langs li small { font-family:var(--regular); font-size:13px; color:var(--dim); margin-left:8px; }
+  .ob-langs li.on { color:var(--accent); }
   .ob-bar { margin-top:auto; display:flex; justify-content:flex-end; gap:8px; }
   .phone.onboarding .toast { z-index:9; bottom:96px; } /* aviso acima dos botões da introdução */
   .jump button { aspect-ratio:1; border:0; background:var(--accent); color:#fff; font-family:var(--light); font-weight:300; font-size:30px; display:flex; align-items:flex-end; padding:0 8px 6px; cursor:pointer; }
@@ -158,106 +166,113 @@
   <div class="status"><span id="st">--:--</span><span>●●● 87%</span></div>
 
   <div class="screen home">
-    <div class="clock" id="clock" title="toque pra mudar a cor">--:--</div>
+    <div class="clock" id="clock" data-tt="clock_title" title="">--:--</div>
     <div class="date" id="date"></div>
     <ul class="fav" id="fav"></ul>
-    <div class="hint" onclick="toggle(true)"><b>→</b> todos os apps</div>
+    <div class="hint" onclick="toggle(true)"><b>→</b> <span data-t="all_apps"></span></div>
   </div>
 
   <div class="screen drawer">
-    <div class="hint" onclick="toggle(false)" style="margin-bottom:8px"><b>←</b> voltar</div>
-    <h1 class="title">apps</h1>
-    <input class="search" id="q" placeholder="buscar" autocomplete="off">
+    <div class="hint" onclick="toggle(false)" style="margin-bottom:8px"><b>←</b> <span data-t="back"></span></div>
+    <h1 class="title" data-t="apps"></h1>
+    <input class="search" id="q" data-tp="search" autocomplete="off">
     <ul class="all" id="all"></ul>
   </div>
 
   <div class="screen app" id="app-telefone">
-    <div class="apptitle">telefone</div>
-    <div class="pivots"><span data-p="recentes">recentes</span><span data-p="contatos">contatos</span><span data-p="teclado">teclado</span></div>
+    <div class="apptitle" data-t="phone"></div>
+    <div class="pivots"><span data-p="recentes" data-t="recents"></span><span data-p="contatos" data-t="contacts"></span><span data-p="teclado" data-t="keypad"></span></div>
     <div class="pane" data-p="recentes"><ul class="rows" id="recents"></ul></div>
-    <div class="pane" data-p="contatos"><input class="search" id="cq" placeholder="buscar" autocomplete="off"><ul class="all" id="contacts"></ul></div>
+    <div class="pane" data-p="contatos"><input class="search" id="cq" data-tp="search" autocomplete="off"><ul class="all" id="contacts"></ul></div>
     <div class="pane" data-p="teclado">
       <div class="dial" id="dial"></div>
       <div class="keys" id="keys"></div>
-      <div class="wide"><button class="btn" onclick="call(dialNum)">ligar</button><button class="btn ghost" onclick="dialDel()" aria-label="apagar">⌫</button></div>
+      <div class="wide"><button class="btn" onclick="call(dialNum)" data-t="call"></button><button class="btn ghost" onclick="dialDel()" data-ta="erase">⌫</button></div>
     </div>
   </div>
 
   <div class="screen app" id="app-mensagens">
-    <div class="apptitle">mensagens</div>
-    <div class="pivots"><span data-p="conversas">conversas</span></div>
+    <div class="apptitle" data-t="messages"></div>
+    <div class="pivots"><span data-p="conversas" data-t="conversations"></span></div>
     <div class="pane" data-p="conversas"><ul class="rows" id="threads"></ul></div>
-    <button class="fab" onclick="openThread(null)" aria-label="nova mensagem">+</button>
+    <button class="fab" onclick="openThread(null)" data-ta="new_message">+</button>
   </div>
 
   <div class="screen app" id="app-conversa">
-    <div class="apptitle">mensagens</div>
+    <div class="apptitle" data-t="messages"></div>
     <h1 class="title" id="th-name"></h1>
-    <input class="search" id="th-to" placeholder="para: número" inputmode="tel" autocomplete="off">
+    <input class="search" id="th-to" data-tp="to_number" inputmode="tel" autocomplete="off">
     <div class="bubbles" id="bubbles"></div>
-    <div class="compose"><input class="search" id="msg" placeholder="digite uma mensagem" autocomplete="off"><button class="btn" onclick="sendMsg()">enviar</button></div>
+    <div class="compose"><input class="search" id="msg" data-tp="type_message" autocomplete="off"><button class="btn" onclick="sendMsg()" data-t="send"></button></div>
   </div>
 
   <div class="screen app" id="app-notas">
-    <div class="apptitle">notas</div>
-    <div class="pivots"><span data-p="todas">todas</span></div>
+    <div class="apptitle" data-t="notes"></div>
+    <div class="pivots"><span data-p="todas" data-t="all_notes"></span></div>
     <div class="pane" data-p="todas"><ul class="rows" id="notes"></ul></div>
-    <button class="fab" onclick="openNote(null)" aria-label="nova nota">+</button>
+    <button class="fab" onclick="openNote(null)" data-ta="new_note">+</button>
   </div>
 
   <div class="screen app" id="app-nota">
     <div class="apptitle" id="note-date">notas</div>
-    <textarea class="editor" id="editor" placeholder="escreva…"></textarea>
+    <textarea class="editor" id="editor" data-tp="write"></textarea>
   </div>
 
   <div class="picker" id="picker">
-    <h1 class="title">cor de realce</h1>
+    <h1 class="title" data-t="accent"></h1>
     <div class="grid" id="grid"></div>
-    <label class="custom"><input type="color" id="custom"> outra cor…</label>
-    <div class="setting wallset"><span>papel de parede</span><div class="tog walltog"></div></div>
-    <div class="pickwall"><b>→</b> escolher imagem</div>
-    <div class="pickwall" id="replay"><b>→</b> ver a introdução de novo</div>
-    <div class="hint" style="margin-top:auto" onclick="pick(false)"><b>←</b> pronto</div>
+    <label class="custom"><input type="color" id="custom"> <span data-t="other_color"></span></label>
+    <div class="setting wallset"><span data-t="wallpaper"></span><div class="tog walltog"></div></div>
+    <div class="pickwall wallpick"><b>→</b> <span data-t="choose_image"></span></div>
+    <div class="pickwall" id="langlink"><b>→</b> <span data-t="language"></span>: <span id="langcur"></span></div>
+    <div class="pickwall" id="replay"><b>→</b> <span data-t="replay"></span></div>
+    <div class="hint" style="margin-top:auto" onclick="pick(false)"><b>←</b> <span data-t="done"></span></div>
   </div>
 
   <div class="onboard" id="onboard">
     <div class="apptitle" id="ob-step">LumiLauncher</div>
-    <section class="ob-page">
-      <div class="ob-title">olá.</div>
-      <p class="ob-text">este é o LumiLauncher: um launcher sem distrações, com o jeitão do windows phone.</p>
-      <p class="ob-text">só texto, uma cor e o que você realmente usa.</p>
-      <div class="ob-bar"><button class="btn" data-next>começar</button></div>
+    <section class="ob-page" data-page="lang">
+      <div class="ob-title" data-t="language"></div>
+      <p class="ob-text" data-t="ob_lang_text"></p>
+      <ul class="ob-langs" id="ob-langs"></ul>
+      <div class="ob-bar"><button class="btn" data-next data-t="next"></button></div>
     </section>
     <section class="ob-page">
-      <div class="ob-title">sua cor</div>
-      <p class="ob-text">ela pinta os destaques, os ícones e os balões das mensagens.</p>
+      <div class="ob-title" data-t="ob_hello"></div>
+      <p class="ob-text" data-t="ob_hello1"></p>
+      <p class="ob-text" data-t="ob_hello2"></p>
+      <div class="ob-bar"><button class="btn" data-next data-t="start"></button></div>
+    </section>
+    <section class="ob-page">
+      <div class="ob-title" data-t="ob_color"></div>
+      <p class="ob-text" data-t="ob_color1"></p>
       <div class="ob-grid" id="ob-grid"></div>
-      <p class="ob-small">dá pra trocar depois tocando no relógio.</p>
+      <p class="ob-small" data-t="ob_color2"></p>
       <div class="ob-bar"><button class="btn" data-next>próximo</button></div>
     </section>
     <section class="ob-page">
-      <div class="ob-title">papel de parede</div>
-      <p class="ob-text">mostre o papel de parede do celular por trás, com um véu escuro pro texto continuar legível.</p>
-      <div class="setting wallset"><span>papel de parede</span><div class="tog walltog"></div></div>
-      <div class="pickwall"><b>→</b> escolher imagem</div>
+      <div class="ob-title" data-t="wallpaper"></div>
+      <p class="ob-text" data-t="ob_wall1"></p>
+      <div class="setting wallset"><span data-t="wallpaper"></span><div class="tog walltog"></div></div>
+      <div class="pickwall wallpick"><b>→</b> <span data-t="choose_image"></span></div>
       <div class="ob-bar"><button class="btn" data-next>próximo</button></div>
     </section>
-    <section class="ob-page">
-      <div class="ob-title">telefone e mensagens</div>
-      <p class="ob-text">o LumiLauncher tem telefone, mensagens e notas embutidos. deixe ele como padrão pra cuidar também das ligações e dos sms.</p>
+    <section class="ob-page" data-page="roles">
+      <div class="ob-title" data-t="ob_roles"></div>
+      <p class="ob-text" data-t="ob_roles1"></p>
       <ul class="ob-roles" id="ob-roles"></ul>
-      <p class="ob-small">se preferir, ele usa os apps que você já tem. ainda não abre mms (fotos e grupos por sms). dá pra mudar em configurações → apps padrão.</p>
-      <div class="ob-bar"><button class="btn ghost" data-next>agora não</button><button class="btn" id="ob-roles-btn">tornar padrão</button></div>
+      <p class="ob-small" data-t="ob_roles2"></p>
+      <div class="ob-bar"><button class="btn ghost" data-next data-t="not_now"></button><button class="btn" id="ob-roles-btn"></button></div>
     </section>
     <section class="ob-page">
-      <div class="ob-title">do seu jeito</div>
+      <div class="ob-title" data-t="ob_tips"></div>
       <ul class="ob-tips">
-        <li><div class="t">deslize pro lado</div><div class="s">todos os apps, com busca</div></li>
-        <li><div class="t">segure um app</div><div class="s">fixar na tela inicial, informações, desinstalar</div></li>
-        <li><div class="t">toque numa letra</div><div class="s">pula direto pra ela na lista</div></li>
-        <li><div class="t">toque no relógio</div><div class="s">cor de realce e papel de parede</div></li>
+        <li><div class="t" data-t="tip1t"></div><div class="s" data-t="tip1s"></div></li>
+        <li><div class="t" data-t="tip2t"></div><div class="s" data-t="tip2s"></div></li>
+        <li><div class="t" data-t="tip3t"></div><div class="s" data-t="tip3s"></div></li>
+        <li><div class="t" data-t="tip4t"></div><div class="s" data-t="tip4s"></div></li>
       </ul>
-      <div class="ob-bar"><button class="btn" id="ob-done">pronto</button></div>
+      <div class="ob-bar"><button class="btn" id="ob-done" data-t="done"></button></div>
     </section>
   </div>
   <div class="scrim" id="scrim"></div>
@@ -266,6 +281,7 @@
   <div class="toast" id="toast"></div>
 </div>
 
+<script src="i18n.js"></script>
 <script>
 const native = !!window.Android; // ponte Java do APK; sem ela é o preview no navegador
 if(native) document.body.classList.add('native');
@@ -283,7 +299,7 @@ const DEFAULTS = [
   ["Notas",     "lumi.notas"],
 ];
 // apps embutidos: aparecem na gaveta como qualquer outro, mas abrem dentro do LumiLauncher
-const INTERNAL = [{n:"Telefone", k:"lumi.telefone/app"}, {n:"Mensagens", k:"lumi.mensagens/app"}, {n:"Notas", k:"lumi.notas/app"}];
+const internal = () => [['phone','telefone'], ['messages','mensagens'], ['notes','notas']].map(([key,id])=>({n:t(key), k:`lumi.${id}/app`}));
 // ícones: dos apps embutidos (desenhados aqui) e, no APK, a silhueta branca do ícone de cada app vinda do Java
 const glyph=d=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#fff"><path d="${d}"/></svg>`)}")`;
 const icons=new Map([
@@ -313,6 +329,8 @@ const homeFavs = () => favs ?? DEFAULTS.map(([n,p])=>(p.split(' ').map(pk=>apps.
 // paleta de realce clássica do Windows Phone
 const accents = ["#a4c400","#60a917","#008a00","#00aba9","#1ba1e2","#0050ef","#6a00ff","#aa00ff","#f472d0","#d80073","#a20025","#e51400","#fa6800","#f0a30a","#e3c800","#825a2c","#6d8764","#647687","#76608a","#87794e"];
 const $ = id => document.getElementById(id);
+// idioma: "system" segue o aparelho; t('chave') devolve o texto traduzido (i18n.js)
+let langPref = store.get('lang', 'system'), L = resolveLang(langPref), t = makeT(L);
 
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.style.opacity=1; clearTimeout(t._h); t._h=setTimeout(()=>t.style.opacity=0,1200); }
 function launch(a){
@@ -321,9 +339,9 @@ function launch(a){
   const g=gen;
   play(parts(topScreen()), 'fwdOut').then(()=>{
     if(g!==gen) return;
-    if(!native) { toast('abrindo '+a.n.toLowerCase()+'…'); return setTimeout(()=>{ clearAnims(); onShow(); }, 700); }
+    if(!native) { toast(t('opening', {a:a.n.toLowerCase()})); return setTimeout(()=>{ clearAnims(); onShow(); }, 700); }
     const [p,c]=a.k.split('/');
-    if(!Android.launch(p,c)) { clearAnims(); toast('não deu pra abrir'); return loadApps(); }
+    if(!Android.launch(p,c)) { clearAnims(); toast(t('cant_open')); return loadApps(); }
     setTimeout(goHome,400); // ao voltar, cai na tela inicial (e onShow faz ela entrar girando)
   });
 }
@@ -332,7 +350,7 @@ function toggleFav(a){
   const i=favs.indexOf(a.k);
   if(i<0) favs.push(a.k); else favs.splice(i,1);
   store.set('favs',favs); renderFav();
-  toast(i<0 ? 'fixado na tela inicial' : 'removido da tela inicial');
+  toast(t(i<0 ? 'pinned' : 'unpinned'));
 }
 // toque e "segurar" (500ms) no mesmo elemento
 // ---- vibração e som ----
@@ -383,19 +401,20 @@ $('scrim').onclick=hideMenu;
 function appMenu(e, a){
   const pkg=a.k.split('/')[0], pinned=homeFavs().includes(a.k);
   showMenu(e, [
-    [pinned ? 'desafixar da tela inicial' : 'fixar na tela inicial', ()=>toggleFav(a)],
+    [t(pinned ? 'unpin' : 'pin'), ()=>toggleFav(a)],
     ...(a.k.startsWith('lumi.') ? [] : [
-      ['informações do app', ()=>has('appInfo') ? Android.appInfo(pkg) : toast('no celular, abre as informações do app')],
-      ['desinstalar', ()=>has('uninstall') ? Android.uninstall(pkg) : toast('no celular, o sistema pede confirmação')],
+      [t('app_info'), ()=>has('appInfo') ? Android.appInfo(pkg) : toast(t('demo_info'))],
+      [t('uninstall'), ()=>has('uninstall') ? Android.uninstall(pkg) : toast(t('demo_uninstall'))],
     ]),
   ]);
 }
 // ---- grade de letras ----
 function showJump(ul){
   const heads=[...ul.querySelectorAll('li.letter')], have=new Set(heads.map(l=>l.textContent)), j=$('jump');
-  j.replaceChildren(...'#abcdefghijklmnopqrstuvwxyz'.split('').map(L=>{
-    const b=document.createElement('button'); b.textContent=L; b.disabled=!have.has(L);
-    b.onclick=()=>{ hideJump(); const h=heads.find(l=>l.textContent===L); if(h) ul.scrollTop=h.offsetTop-ul.offsetTop; };
+  const letters=[...new Set(['#', ...'abcdefghijklmnopqrstuvwxyz', ...have])]; // + letras de outros alfabetos (cirílico, grego) que aparecerem
+  j.replaceChildren(...letters.map(ch=>{
+    const b=document.createElement('button'); b.textContent=ch; b.disabled=!have.has(ch);
+    b.onclick=()=>{ hideJump(); const h=heads.find(l=>l.textContent===ch); if(h) ul.scrollTop=h.offsetTop-ul.offsetTop; };
     return b;
   }));
   $('phone').classList.add('jumping');
@@ -416,7 +435,7 @@ function renderFav(){
   const cnt=has('counts') ? JSON.parse(Android.counts()) : (native ? {} : {sms:2, calls:1});
   const badge={'lumi.mensagens/app':cnt.sms, 'lumi.telefone/app':cnt.calls};
   list.forEach(a=>{ const e=li(a); if(badge[a.k]>0){ const b=document.createElement('span'); b.className='badge'; b.textContent=badge[a.k]; e.append(b); } ul.append(e); });
-  if(!list.length){ const e=document.createElement('li'); e.className='empty'; e.textContent='segure um app na gaveta pra fixar aqui'; ul.append(e); }
+  if(!list.length){ const e=document.createElement('li'); e.className='empty'; e.textContent=t('fav_empty'); ul.append(e); }
 }
 
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,''); // "camera" acha "câmera"
@@ -425,8 +444,8 @@ function lettered(ul, items, filter, make){
   ul.innerHTML=''; let last='';
   const found=items.filter(a=>norm(a.n).includes(norm(filter)));
   found.forEach(a=>{
-    let L=norm(a.n[0]); if(!/[a-z]/.test(L)) L='#'; // números e símbolos juntos, como no WP
-    if(!filter && L!==last){ const h=document.createElement('li'), s=document.createElement('span'); h.className='letter'; s.textContent=L; h.append(s); press(h, ()=>showJump(ul)); ul.append(h); last=L; }
+    let ch=norm(a.n[0]); if(!/[a-z]|\p{Script=Cyrillic}|\p{Script=Greek}/u.test(ch)) ch='#'; // números, símbolos e escritas sem alfabeto juntos, como no WP
+    if(!filter && ch!==last){ const h=document.createElement('li'), s=document.createElement('span'); h.className='letter'; s.textContent=ch; h.append(s); press(h, ()=>showJump(ul)); ul.append(h); last=ch; }
     ul.append(make(a));
   });
   return found;
@@ -436,8 +455,8 @@ $('q').oninput=e=>renderAll(e.target.value);
 $('q').onkeydown=e=>{ if(e.key==='Enter'){ const f=renderAll(e.target.value); if(e.target.value && f.length) launch(f[0]); } }; // só abre se apertar enter
 
 function loadApps(){
-  apps = [...INTERNAL, ...(native ? JSON.parse(Android.apps()).map(a=>({n:a.n, k:a.p+'/'+a.c})) : DEMO.map(n=>({n, k:n})))];
-  apps.sort((a,b)=>a.n.localeCompare(b.n,'pt'));
+  apps = [...internal(), ...(native ? JSON.parse(Android.apps()).map(a=>({n:a.n, k:a.p+'/'+a.c})) : DEMO.map(n=>({n, k:n})))];
+  apps.sort((a,b)=>a.n.localeCompare(b.n, LOCALE(L)));
   renderFav(); renderAll($('q').value);
 }
 
@@ -564,8 +583,8 @@ document.querySelectorAll('.app').forEach(app=>{
 });
 
 function ago(ts){
-  const m=Math.round((Date.now()-ts)/60000), r=new Intl.RelativeTimeFormat('pt-BR',{numeric:'auto'});
-  return m<60 ? r.format(-m,'minute') : m<1440 ? r.format(-Math.round(m/60),'hour') : new Date(ts).toLocaleDateString('pt-BR',{day:'numeric',month:'short'});
+  const m=Math.round((Date.now()-ts)/60000), r=new Intl.RelativeTimeFormat(LOCALE(L),{numeric:'auto'});
+  return m<60 ? r.format(-m,'minute') : m<1440 ? r.format(-Math.round(m/60),'hour') : new Date(ts).toLocaleDateString(LOCALE(L),{day:'numeric',month:'short'});
 }
 
 // ---- dados: no APK vêm da ponte Java; no preview, exemplos ----
@@ -593,10 +612,9 @@ const data={
 
 // ---- telefone ----
 let dialNum='';
-function call(num){ if(!num) return; if(has('call')) Android.call(num); else toast('ligando para '+num+'…'); }
+function call(num){ if(!num) return; if(has('call')) Android.call(num); else toast(t('calling', {n:num})); }
 function renderPhone(){
-  const label={miss:"perdida", in:"recebida", out:"feita"};
-  $('recents').replaceChildren(...data.recents().map(r=>row((r.n||r.t).toLowerCase(), label[r.type]+', '+ago(r.at), ()=>call(r.t), r.type==='miss')));
+  $('recents').replaceChildren(...data.recents().map(r=>row((r.n||r.t).toLowerCase(), t(r.type)+', '+ago(r.at), ()=>call(r.t), r.type==='miss')));
   renderContacts();
 }
 function renderContacts(){
@@ -614,28 +632,28 @@ function dialDel(){ dialNum=dialNum.slice(0,-1); $('dial').textContent=dialNum; 
 // ---- mensagens ----
 let thread=null;
 function renderThreads(){
-  $('threads').replaceChildren(...data.threads().map(t=>row((t.n||t.a).toLowerCase(), (t.last?.me?'você: ':'')+(t.last?.b||'')+' · '+ago(t.last?.at||0), ()=>openThread(t))));
+  $('threads').replaceChildren(...data.threads().map(th=>row((th.n||th.a).toLowerCase(), (th.last?.me ? t('you')+': ' : '')+(th.last?.b||'')+' · '+ago(th.last?.at||0), ()=>openThread(th))));
 }
-function openThread(t){
-  thread=t;
-  $('th-name').textContent=t ? (t.n||t.a).toLowerCase() : 'nova mensagem';
-  $('th-to').hidden=!!t; $('th-to').value='';
+function openThread(th){
+  thread=th;
+  $('th-name').textContent=th ? (th.n||th.a).toLowerCase() : t('new_message');
+  $('th-to').hidden=!!th; $('th-to').value='';
   renderBubbles(); openApp('conversa');
-  setTimeout(()=>(t ? $('msg') : $('th-to')).focus(), 300);
+  setTimeout(()=>(th ? $('msg') : $('th-to')).focus(), 300);
 }
 function renderBubbles(){
   const box=$('bubbles');
   box.replaceChildren(...(thread ? data.messages(thread.id) : []).map(m=>{
     const d=document.createElement('div'), s=document.createElement('small');
-    d.className='b '+(m.me?'out':'in'); d.textContent=m.b; s.textContent=m.f ? 'não enviada' : ago(m.at); d.append(s); return d;
+    d.className='b '+(m.me?'out':'in'); d.textContent=m.b; s.textContent=m.f ? t('not_sent') : ago(m.at); d.append(s); return d;
   }));
   box.scrollTop=box.scrollHeight;
 }
 function sendMsg(){
   const body=$('msg').value.trim(), to=thread ? thread.a : $('th-to').value.trim();
-  if(!body || !to) return toast(to ? 'escreva uma mensagem' : 'digite o número');
+  if(!body || !to) return toast(t(to ? 'type_message' : 'enter_number'));
   const id=data.send(to, body);
-  if(!id) return toast('não deu pra enviar — permissão de SMS?');
+  if(!id) return toast(t('send_failed'));
   if(!thread) { thread={id, n:"", a:to}; $('th-name').textContent=to; $('th-to').hidden=true; }
   $('msg').value=''; renderBubbles(); renderThreads();
 }
@@ -646,11 +664,11 @@ let notes=store.get('notes', [{id:1, txt:"lista do mercado\nleite, pão, café\n
 let note=null;
 function renderNotes(){
   $('notes').replaceChildren(...[...notes].sort((a,b)=>b.at-a.at).map(n=>{ const [t,...r]=n.txt.trim().split('\n'); return row(t.toLowerCase(), (r.join(' ').trim() || ago(n.at)), ()=>openNote(n), false,
-    el=>showMenu(el, [['apagar', ()=>{ notes.splice(notes.indexOf(n),1); store.set('notes',notes); renderNotes(); toast('nota apagada'); }]])); }));
+    el=>showMenu(el, [[t('erase'), ()=>{ notes.splice(notes.indexOf(n),1); store.set('notes',notes); renderNotes(); toast(t('note_deleted')); }]])); }));
 }
 function openNote(n){
   note=n || {id:Date.now(), txt:'', at:Date.now()};
-  $('editor').value=note.txt; $('note-date').textContent='notas · '+ago(note.at);
+  $('editor').value=note.txt; $('note-date').textContent=t('notes')+' · '+ago(note.at);
   openApp('nota'); setTimeout(()=>$('editor').focus(), 300);
 }
 function saveNote(){
@@ -671,10 +689,10 @@ function setWall(on){
   document.body.classList.toggle('wall', on);
   document.querySelectorAll('.walltog').forEach(t=>t.classList.toggle('on', on));
   store.set('wall', on); if(has('setWallpaper')) Android.setWallpaper(on);
-  document.querySelectorAll('.pickwall:not(#replay)').forEach(l=>l.style.display = on ? '' : 'none');
+  document.querySelectorAll('.wallpick').forEach(l=>l.style.display = on ? '' : 'none');
 }
 document.querySelectorAll('.wallset').forEach(e=>e.onclick=()=>setWall(!document.body.classList.contains('wall')));
-document.querySelectorAll('.pickwall:not(#replay)').forEach(e=>e.onclick=()=>has('pickWallpaper') ? Android.pickWallpaper() : toast('no celular, abre o seletor de papel de parede'));
+document.querySelectorAll('.wallpick').forEach(e=>e.onclick=()=>has('pickWallpaper') ? Android.pickWallpaper() : toast(t('demo_wall')));
 setWall(store.get('wall', false));
 layer();
 function toggle(open){ // gaveta entra/sai com turnstile
@@ -699,7 +717,7 @@ function setAccent(c){
   [...$('grid').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c));
   try{ localStorage.setItem('accent',c); }catch{}
 }
-accents.forEach(c=>{ const b=document.createElement('button'); b.style.background=c; b.dataset.c=c; b.setAttribute('aria-label','cor '+c); b.onclick=()=>setAccent(c); $('grid').append(b); });
+accents.forEach(c=>{ const b=document.createElement('button'); b.style.background=c; b.dataset.c=c; b.setAttribute('aria-label', t('color', {c})); b.onclick=()=>setAccent(c); $('grid').append(b); });
 $('custom').oninput=e=>setAccent(e.target.value);
 function pick(on){
   const p=$('phone'), was=p.classList.contains('picking');
@@ -711,16 +729,16 @@ let saved=null; try{ saved=localStorage.getItem('accent'); }catch{}
 setAccent(saved || '#1ba1e2');
 
 function tick(){
-  const d=new Date(), hm=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  const d=new Date(), hm=d.toLocaleTimeString(LOCALE(L),{hour:'2-digit',minute:'2-digit'});
   $('clock').textContent=hm; $('st').textContent=hm;
-  $('date').textContent=d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+  $('date').textContent=d.toLocaleDateString(LOCALE(L),{weekday:'long',day:'numeric',month:'long'});
 }
 tick(); setInterval(tick,10000);
 // ---- introdução: aparece na primeira abertura (e pelo "ver a introdução de novo") ----
 const pages=[...document.querySelectorAll('.ob-page')];
 let ob=0, obBusy=false, demoRoles={home:true, dialer:false, sms:false};
 const onboarding=()=>$('phone').classList.contains('onboarding');
-function obShow(i){ pages.forEach((p,j)=>p.classList.toggle('on', j===i)); ob=i; $('ob-step').textContent=`LumiLauncher · ${i+1} de ${pages.length}`; if(i===3) renderRoles(); }
+function obShow(i){ pages.forEach((p,j)=>p.classList.toggle('on', j===i)); ob=i; $('ob-step').textContent=`LumiLauncher · ${t('step', {i:i+1, n:pages.length})}`; if(pages[i].dataset.page==='roles') renderRoles(); if(pages[i].dataset.page==='lang') renderLangs(); }
 async function obGo(i){
   if(obBusy || i<0 || i>=pages.length || i===ob) return;
   obBusy=true; const fwd=i>ob;
@@ -739,26 +757,55 @@ async function endOnboarding(){
 }
 function renderRoles(){
   const r=has('roles') ? JSON.parse(Android.roles()) : demoRoles;
-  $('ob-roles').replaceChildren(...[['launcher','home'],['telefone','dialer'],['mensagens (sms)','sms']].map(([label,k])=>{
+  $('ob-roles').replaceChildren(...[[t('role_home'),'home'],[t('phone'),'dialer'],[t('role_sms'),'sms']].map(([label,k])=>{
     const li=document.createElement('li'), b=document.createElement('b'); li.textContent=label;
-    b.textContent=r[k] ? 'padrão ✓' : 'não'; if(r[k]) b.className='ok'; li.append(b); return li;
+    b.textContent=t(r[k] ? 'is_default' : 'not_default'); if(r[k]) b.className='ok'; li.append(b); return li;
   }));
   const all=r.home && r.dialer && r.sms;
-  $('ob-roles-btn').textContent=all ? 'próximo' : 'tornar padrão';
+  $('ob-roles-btn').textContent=t(all ? 'next' : 'make_default');
   $('ob-roles-btn').previousElementSibling.style.display=all ? 'none' : '';
 }
 $('ob-roles-btn').onclick=()=>{
   const r=has('roles') ? JSON.parse(Android.roles()) : demoRoles;
   if(r.home && r.dialer && r.sms) return obGo(ob+1);
   if(has('askRoles')) return Android.askRoles(); // o Android pergunta um por um; a lista atualiza quando volta
-  demoRoles={home:true, dialer:true, sms:true}; renderRoles(); toast('no celular, o android pergunta um por um');
+  demoRoles={home:true, dialer:true, sms:true}; renderRoles(); toast(t('demo_roles'));
 };
 pages.forEach(p=>p.querySelector('[data-next]')?.addEventListener('click', ()=>obGo(ob+1)));
 $('ob-done').onclick=endOnboarding;
 $('replay').onclick=()=>{ pick(false); startOnboarding(); };
-accents.forEach(c=>{ const b=document.createElement('button'); b.style.background=c; b.dataset.c=c; b.setAttribute('aria-label','cor '+c); b.onclick=()=>setAccent(c); $('ob-grid').append(b); });
+accents.forEach(c=>{ const b=document.createElement('button'); b.style.background=c; b.dataset.c=c; b.setAttribute('aria-label', t('color', {c})); b.onclick=()=>setAccent(c); $('ob-grid').append(b); });
 const markAccent=()=>[...$('ob-grid').children].forEach(b=>b.setAttribute('aria-pressed', b.dataset.c===getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()));
 $('ob-grid').addEventListener('click', markAccent); markAccent();
+
+// ---- idioma ----
+const JAVA_KEYS=['ch_sms','ch_call','ch_ongoing','mms_title','mms_text','sms_failed','c_ringing','c_ongoing','sim'];
+function applyLang(){
+  L=resolveLang(langPref); t=makeT(L); document.documentElement.lang=LOCALE(L);
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+  document.querySelectorAll('[data-tp]').forEach(e=>e.placeholder=t(e.dataset.tp));
+  document.querySelectorAll('[data-ta]').forEach(e=>e.setAttribute('aria-label', t(e.dataset.ta)));
+  document.querySelectorAll('[data-tt]').forEach(e=>e.title=t(e.dataset.tt));
+  document.querySelectorAll('#grid button, #ob-grid button').forEach(b=>b.setAttribute('aria-label', t('color', {c:b.dataset.c})));
+  $('langcur').textContent=langPref==='system' ? t('system_lang') : LANG_NAMES[langPref];
+  loadApps(); tick(); refreshApp();
+  if(stack.includes($('app-notas'))) renderNotes();
+  if(onboarding()) obShow(ob);
+  // notificações e tela de chamada (Java) usam o mesmo idioma
+  if(has('setStrings')) Android.setStrings(JSON.stringify(Object.fromEntries(JAVA_KEYS.map(k=>[k, t(k)]))));
+}
+function setLang(pref){ langPref=pref; store.set('lang', pref); applyLang(); }
+const langChoices=()=>[['system', `${t('system_lang')}`, LANG_NAMES[resolveLang('system')]], ...Object.entries(LANG_NAMES).map(([k,n])=>[k, n])];
+function renderLangs(){ // cada idioma escrito nele mesmo; o do sistema vem primeiro
+  $('ob-langs').replaceChildren(...langChoices().map(([k, n, sub])=>{
+    const li=document.createElement('li'); li.textContent=n; if(sub){ const s=document.createElement('small'); s.textContent=sub; li.append(s); }
+    if(k===langPref) li.className='on';
+    li.onclick=()=>setLang(k);
+    return li;
+  }));
+}
+$('langlink').onclick=()=>showMenu($('langlink'), langChoices().map(([k, n])=>[(k===langPref ? '✓ ' : '')+n, ()=>setLang(k)]));
+applyLang();
 
 if(!store.get('onboarded', false)) startOnboarding();
 else if(!native) onShow(); // no APK quem chama é o onResume
