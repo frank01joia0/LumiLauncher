@@ -50,7 +50,7 @@ const $ = id => document.getElementById(id);
 let pref='system'; try{ pref=JSON.parse(localStorage.getItem('lang')) || 'system'; }catch{}
 const L=resolveLang(pref), t=makeT(L); document.documentElement.lang=LOCALE(L); $('title').textContent=t('phone');
 
-let demo = {n:"Mãe", t:"+55 11 92222-4545", s:"ringing", since:0, mute:false, spk:false, sims:["SIM 1","SIM 2"]};
+let demo = {n:L==='pt' ? "Mãe" : "Mom", t:L==='pt' ? "+55 11 92222-4545" : "+1 555-0110", s:"ringing", since:0, mute:false, spk:false, sims:["SIM 1","SIM 2"]};
 const api = native ? {
   state:()=>JSON.parse(Call.state()), answer:()=>Call.answer(), reject:()=>Call.reject(), hangup:()=>Call.hangup(),
   mute:v=>Call.mute(v), speaker:v=>Call.speaker(v), dtmf:d=>Call.dtmf(d), sim:i=>Call.selectSim(i), close:()=>Call.close(),

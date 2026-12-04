@@ -285,7 +285,7 @@
 <script>
 const native = !!window.Android; // ponte Java do APK; sem ela é o preview no navegador
 if(native) document.body.classList.add('native');
-const DEMO = ["Câmera","Spotify","Mapas","Agenda","Banco","Calculadora","Chrome","Configurações","Drive","Fotos","Gmail","Instagram","Kindle","Relógio","Uber","WhatsApp","YouTube"];
+// apps de exemplo do preview estão em DEMOS, mais abaixo
 let apps = []; // {n: nome, k: "pacote/atividade"}
 const store = { get(k,d){ try{ return JSON.parse(localStorage.getItem(k)) ?? d; }catch{ return d; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch{} } };
 let favs = store.get('favs', null); // null = ainda não mexeu: usa os padrões abaixo
@@ -293,9 +293,9 @@ let favs = store.get('favs', null); // null = ainda não mexeu: usa os padrões 
 const DEFAULTS = [
   ["Telefone",  "lumi.telefone"],
   ["Mensagens", "lumi.mensagens"],
-  ["Câmera",    "com.sec.android.app.camera com.google.android.GoogleCamera com.android.camera com.android.camera2"],
+  ["Câmera|Camera", "com.sec.android.app.camera com.google.android.GoogleCamera com.android.camera com.android.camera2"],
   ["Spotify",   "com.spotify.music"],
-  ["Mapas",     "com.google.android.apps.maps"],
+  ["Mapas|Maps", "com.google.android.apps.maps"],
   ["Notas",     "lumi.notas"],
 ];
 // apps embutidos: aparecem na gaveta como qualquer outro, mas abrem dentro do LumiLauncher
@@ -325,7 +325,7 @@ function drainIcons(){ // aos poucos, pra gaveta não travar na primeira vez
   if(iconQueue.length) setTimeout(drainIcons, 16);
 }
 // só entra o que está instalado; recalculado a cada abertura, então um app instalado depois aparece sozinho
-const homeFavs = () => favs ?? DEFAULTS.map(([n,p])=>(p.split(' ').map(pk=>apps.find(a=>a.k.startsWith(pk+'/'))).find(Boolean) ?? apps.find(a=>norm(a.n)===norm(n)))?.k).filter((k,i,l)=>k && l.indexOf(k)===i);
+const homeFavs = () => favs ?? DEFAULTS.map(([n,p])=>(p.split(' ').map(pk=>apps.find(a=>a.k.startsWith(pk+'/'))).find(Boolean) ?? apps.find(a=>n.split('|').some(x=>norm(a.n)===norm(x))))?.k).filter((k,i,l)=>k && l.indexOf(k)===i);
 // paleta de realce clássica do Windows Phone
 const accents = ["#a4c400","#60a917","#008a00","#00aba9","#1ba1e2","#0050ef","#6a00ff","#aa00ff","#f472d0","#d80073","#a20025","#e51400","#fa6800","#f0a30a","#e3c800","#825a2c","#6d8764","#647687","#76608a","#87794e"];
 const $ = id => document.getElementById(id);
@@ -455,7 +455,7 @@ $('q').oninput=e=>renderAll(e.target.value);
 $('q').onkeydown=e=>{ if(e.key==='Enter'){ const f=renderAll(e.target.value); if(e.target.value && f.length) launch(f[0]); } }; // só abre se apertar enter
 
 function loadApps(){
-  apps = [...internal(), ...(native ? JSON.parse(Android.apps()).map(a=>({n:a.n, k:a.p+'/'+a.c})) : DEMO.map(n=>({n, k:n})))];
+  apps = [...internal(), ...(native ? JSON.parse(Android.apps()).map(a=>({n:a.n, k:a.p+'/'+a.c})) : demo().apps.map(n=>({n, k:n})))];
   apps.sort((a,b)=>a.n.localeCompare(b.n, LOCALE(L)));
   renderFav(); renderAll($('q').value);
 }
@@ -589,23 +589,43 @@ function ago(ts){
 
 // ---- dados: no APK vêm da ponte Java; no preview, exemplos ----
 const H=3600e3, now=Date.now();
-const DEMO_CONTACTS=[["Ana Souza","+55 11 98765-4321"],["Bruno Lima","+55 11 91234-5678"],["Carla Mendes","+55 21 99876-5432"],["Diego Rocha","+55 11 97777-1212"],["Fernanda Alves","+55 31 98888-3434"],["Gabriel Costa","+55 11 96666-5656"],["Helena Prado","+55 41 95555-7878"],["Igor Nunes","+55 11 94444-9090"],["Júlia Martins","+55 11 93333-2323"],["Mãe","+55 11 92222-4545"],["Pedro Henrique","+55 19 91111-6767"],["Rafael Dias","+55 11 90000-8989"]].map(([n,t])=>({n,t}));
-const DEMO_RECENTS=[{n:"Mãe",t:"+55 11 92222-4545",type:"miss",at:now-.2*H},{n:"Bruno Lima",t:"+55 11 91234-5678",type:"out",at:now-2*H},{n:"",t:"+55 11 4002-8922",type:"in",at:now-5*H},{n:"Ana Souza",t:"+55 11 98765-4321",type:"in",at:now-26*H},{n:"Júlia Martins",t:"+55 11 93333-2323",type:"out",at:now-50*H}];
-const DEMO_THREADS=[
-  {id:"1", n:"Ana Souza", a:"+55 11 98765-4321", msgs:[{me:0,b:"oi! vai no aniversário do pedro sábado?",at:now-3*H},{me:1,b:"vou sim, que horas?",at:now-2.9*H},{me:0,b:"19h, lá no bar de sempre",at:now-2.8*H}]},
-  {id:"2", n:"Mãe", a:"+55 11 92222-4545", msgs:[{me:0,b:"me liga quando puder",at:now-.3*H}]},
-  {id:"3", n:"", a:"29123", msgs:[{me:0,b:"Seu código de verificação é 482913",at:now-30*H}]},
-];
+// dados de exemplo em português e em inglês (os outros idiomas usam os em inglês); números em inglês são os fictícios 555
+const mk=(list)=>list.map(([n,t])=>({n,t}));
+const DEMOS={
+  pt:{
+    apps:["Câmera","Spotify","Mapas","Agenda","Banco","Calculadora","Chrome","Configurações","Drive","Fotos","Gmail","Instagram","Kindle","Relógio","Uber","WhatsApp","YouTube"],
+    contacts:mk([["Ana Souza","+55 11 98765-4321"],["Bruno Lima","+55 11 91234-5678"],["Carla Mendes","+55 21 99876-5432"],["Diego Rocha","+55 11 97777-1212"],["Fernanda Alves","+55 31 98888-3434"],["Gabriel Costa","+55 11 96666-5656"],["Helena Prado","+55 41 95555-7878"],["Igor Nunes","+55 11 94444-9090"],["Júlia Martins","+55 11 93333-2323"],["Mãe","+55 11 92222-4545"],["Pedro Henrique","+55 19 91111-6767"],["Rafael Dias","+55 11 90000-8989"]]),
+    recents:[{n:"Mãe",t:"+55 11 92222-4545",type:"miss",at:now-.2*H},{n:"Bruno Lima",t:"+55 11 91234-5678",type:"out",at:now-2*H},{n:"",t:"+55 11 4002-8922",type:"in",at:now-5*H},{n:"Ana Souza",t:"+55 11 98765-4321",type:"in",at:now-26*H},{n:"Júlia Martins",t:"+55 11 93333-2323",type:"out",at:now-50*H}],
+    threads:[
+      {id:"1", n:"Ana Souza", a:"+55 11 98765-4321", msgs:[{me:0,b:"oi! vai no aniversário do pedro sábado?",at:now-3*H},{me:1,b:"vou sim, que horas?",at:now-2.9*H},{me:0,b:"19h, lá no bar de sempre",at:now-2.8*H}]},
+      {id:"2", n:"Mãe", a:"+55 11 92222-4545", msgs:[{me:0,b:"me liga quando puder",at:now-.3*H}]},
+      {id:"3", n:"", a:"29123", msgs:[{me:0,b:"Seu código de verificação é 482913",at:now-30*H}]},
+    ],
+    notes:[{id:1, txt:"lista do mercado\nleite, pão, café\nbanana", at:now-20*H}, {id:2, txt:"ideias pro LumiLauncher\nfontes do windows phone ✓\ncor de realce ✓", at:now-1*H}],
+  },
+  en:{
+    apps:["Camera","Spotify","Maps","Calendar","Bank","Calculator","Chrome","Settings","Drive","Photos","Gmail","Instagram","Kindle","Clock","Uber","WhatsApp","YouTube"],
+    contacts:mk([["Alex Morgan","+1 555-0101"],["Ben Carter","+1 555-0102"],["Chloe Davis","+1 555-0103"],["Daniel Reed","+1 555-0104"],["Emma Wilson","+1 555-0105"],["Grace Hall","+1 555-0106"],["Henry Brooks","+1 555-0107"],["Isabel Turner","+1 555-0108"],["Jack Evans","+1 555-0109"],["Mom","+1 555-0110"],["Olivia Price","+1 555-0111"],["Ryan Scott","+1 555-0112"]]),
+    recents:[{n:"Mom",t:"+1 555-0110",type:"miss",at:now-.2*H},{n:"Ben Carter",t:"+1 555-0102",type:"out",at:now-2*H},{n:"",t:"+1 555-0199",type:"in",at:now-5*H},{n:"Emma Wilson",t:"+1 555-0105",type:"in",at:now-26*H},{n:"Jack Evans",t:"+1 555-0109",type:"out",at:now-50*H}],
+    threads:[
+      {id:"1", n:"Emma Wilson", a:"+1 555-0105", msgs:[{me:0,b:"hey! are you coming to peter's birthday on saturday?",at:now-3*H},{me:1,b:"yes! what time?",at:now-2.9*H},{me:0,b:"7pm, at the usual place",at:now-2.8*H}]},
+      {id:"2", n:"Mom", a:"+1 555-0110", msgs:[{me:0,b:"call me when you can",at:now-.3*H}]},
+      {id:"3", n:"", a:"29123", msgs:[{me:0,b:"Your verification code is 482913",at:now-30*H}]},
+    ],
+    notes:[{id:1, txt:"groceries\nmilk, bread, coffee\nbananas", at:now-20*H}, {id:2, txt:"LumiLauncher ideas\nwindows phone fonts ✓\naccent color ✓", at:now-1*H}],
+  },
+};
+const demo=()=>DEMOS[L==='pt' ? 'pt' : 'en'];
 const has=f=>native && typeof Android[f]==='function';
 const data={
-  contacts: ()=> has('contacts') ? JSON.parse(Android.contacts()) : DEMO_CONTACTS,
-  recents:  ()=> has('recents')  ? JSON.parse(Android.recents())  : DEMO_RECENTS,
-  threads:  ()=> has('threads')  ? JSON.parse(Android.threads())  : DEMO_THREADS.map(t=>({...t, last:t.msgs.at(-1)})),
-  messages: id=> has('messages') ? JSON.parse(Android.messages(id)) : (DEMO_THREADS.find(t=>t.id===id)?.msgs || []),
+  contacts: ()=> has('contacts') ? JSON.parse(Android.contacts()) : demo().contacts,
+  recents:  ()=> has('recents')  ? JSON.parse(Android.recents())  : demo().recents,
+  threads:  ()=> has('threads')  ? JSON.parse(Android.threads())  : demo().threads.map(t=>({...t, last:t.msgs.at(-1)})),
+  messages: id=> has('messages') ? JSON.parse(Android.messages(id)) : (demo().threads.find(t=>t.id===id)?.msgs || []),
   send(to, body){
     if(has('send')) return Android.send(to, body);
-    let t=DEMO_THREADS.find(t=>t.a===to);
-    if(!t){ t={id:String(Date.now()), n:"", a:to, msgs:[]}; DEMO_THREADS.unshift(t); }
+    let t=demo().threads.find(t=>t.a===to);
+    if(!t){ t={id:String(Date.now()), n:"", a:to, msgs:[]}; demo().threads.unshift(t); }
     t.msgs.push({me:1, b:body, at:Date.now()}); return t.id;
   },
 };
@@ -660,7 +680,7 @@ function sendMsg(){
 $('msg').onkeydown=e=>{ if(e.key==='Enter') sendMsg(); };
 
 // ---- notas: guardadas no próprio aparelho (localStorage); nota vazia some ao sair ----
-let notes=store.get('notes', [{id:1, txt:"lista do mercado\nleite, pão, café\nbanana", at:now-20*H}, {id:2, txt:"ideias pro LumiLauncher\nfontes do windows phone ✓\ncor de realce ✓", at:now-1*H}]);
+let notes=store.get('notes', native ? [] : demo().notes);
 let note=null;
 function renderNotes(){
   $('notes').replaceChildren(...[...notes].sort((a,b)=>b.at-a.at).map(n=>{ const [t,...r]=n.txt.trim().split('\n'); return row(t.toLowerCase(), (r.join(' ').trim() || ago(n.at)), ()=>openNote(n), false,

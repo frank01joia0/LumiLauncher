@@ -1,5 +1,5 @@
 // Grava o vídeo de demonstração do LumiLauncher a partir do preview (só dados de exemplo).
-// Uso: node demo/record.mjs http://localhost:8765  → gera lumilauncher-demo.mp4
+// Uso: node demo/record.mjs <url da pasta> <saída.mp4> <en|pt>   ex.: node demo/record.mjs file://$PWD demo/lumilauncher-demo-en.mp4 en
 // Precisa de: chromium e ffmpeg no PATH, Node 22+ (WebSocket nativo).
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync, mkdirSync } from 'node:fs';
@@ -8,6 +8,18 @@ import { join } from 'node:path';
 
 const BASE = process.argv[2] || 'http://localhost:8765';
 const OUT = process.argv[3] || 'lumilauncher-demo.mp4';
+const LANG = process.argv[4] || 'en';
+// legendas e o que é digitado, nos dois idiomas do vídeo
+const TXT = {
+  en: { intro: '<b>LumiLauncher</b> — a minimalist launcher in the windows phone style', accent: 'tap the clock to pick an <b>accent color</b>',
+        langs: '<b>14 languages</b>, or just follow the system', drawer: 'swipe sideways: <b>all apps</b>', letters: 'icons in your accent color · tap a letter to jump',
+        pin: 'hold an app to <b>pin it to start</b>', search: 'search only filters — nothing opens by itself', apps: 'built-in <b>phone</b>, <b>messages</b> and <b>notes</b>',
+        reply: 'sounds good, see you there!', note: 'remember: LumiLauncher is open source', call: 'and a call screen in the same style', end: '<b>LumiLauncher</b> · open source' },
+  pt: { intro: '<b>LumiLauncher</b> — um launcher minimalista no estilo windows phone', accent: 'toque no relógio pra escolher a <b>cor de realce</b>',
+        langs: '<b>14 idiomas</b>, ou o mesmo do sistema', drawer: 'deslize pro lado: <b>todos os apps</b>', letters: 'ícones na cor de realce · toque numa letra pra pular',
+        pin: 'segure um app pra <b>fixar na tela inicial</b>', search: 'a busca só filtra — nada abre sozinho', apps: '<b>telefone</b>, <b>mensagens</b> e <b>notas</b> embutidos',
+        reply: 'combinado, até lá!', note: 'lembrar: o LumiLauncher é open-source', call: 'e uma tela de ligação no mesmo estilo', end: '<b>LumiLauncher</b> · open-source' },
+}[LANG];
 const W = 540, H = 960, DPR = 2; // vídeo 1080x1920 (vertical)
 const work = mkdtempSync(join(tmpdir(), 'lumilauncher-demo-'));
 const frames = join(work, 'frames'); mkdirSync(frames);
@@ -73,69 +85,73 @@ async function type(text) { for (const ch of text) { await cdp('Input.insertText
 const q = s => `document.querySelector(${JSON.stringify(s)})`;
 const item = (list, text) => `[...document.querySelectorAll(${JSON.stringify(list)})].find(e=>e.textContent.trim()===${JSON.stringify(text)})`;
 const cap = t => js(`cap(${JSON.stringify(t)})`);
+const T = k => js(`t(${JSON.stringify(k)})`); // texto da interface no idioma do vídeo
 
 // ================= roteiro =================
 await cdp('Page.navigate', { url: `${BASE}/launcher.html` });
 await sleep(800);
-await js(`localStorage.clear(); localStorage.setItem('accent','#1ba1e2'); localStorage.setItem('onboarded','true'); localStorage.setItem('lang','"pt"')`); // pula a introdução; dados de exemplo são em português
+await js(`localStorage.clear(); localStorage.setItem('accent','#1ba1e2'); localStorage.setItem('onboarded','true'); localStorage.setItem('lang', ${JSON.stringify(JSON.stringify(LANG))})`); // pula a introdução; idioma do vídeo
 await cdp('Page.reload'); await sleep(600);
 await js(STAGE);
 await js(`document.querySelectorAll('.fav li').forEach(e=>e.style.opacity=0)`); // a entrada fica pra quando a gravação começar
 await cdp('Page.startScreencast', { format: 'jpeg', quality: 88, everyNthFrame: 1 });
 await sleep(300);
 await js(`document.querySelectorAll('.fav li').forEach(e=>e.style.opacity=''); onShow()`);
-await cap('<b>LumiLauncher</b> — um launcher minimalista no estilo windows phone'); await sleep(2600);
+await cap(TXT.intro); await sleep(2600);
 
-await cap('toque no relógio pra escolher a <b>cor de realce</b>'); await sleep(600);
+await cap(TXT.accent); await sleep(600);
 await tap(q('#clock')); await sleep(900);
 await tap(`[...document.querySelectorAll('#grid button')][9]`); await sleep(700);
 await tap(`[...document.querySelectorAll('#grid button')][12]`); await sleep(700);
 await tap(`[...document.querySelectorAll('#grid button')][2]`); await sleep(700);
 await tap(`[...document.querySelectorAll('#grid button')][12]`); await sleep(500);
+await cap(TXT.langs); await sleep(300);
+await tap(q('#langlink')); await sleep(1800);
+await tap(`[...document.querySelectorAll('#menu button')].find(b=>b.textContent.startsWith('✓'))`); await sleep(500); // toca no idioma atual: só fecha a lista
 await tap(`${q('#picker')}.querySelector('.hint')`); await sleep(700);
 
-await cap('deslize pro lado: <b>todos os apps</b>'); await sleep(400);
+await cap(TXT.drawer); await sleep(400);
 { const p = await center(q('.phone')); await swipe(p[0] + 120, p[1] + 60, p[0] - 120, p[1] + 60); }
 await sleep(1300);
-await cap('ícones na cor de realce · toque numa letra pra pular'); await sleep(900);
+await cap(TXT.letters); await sleep(900);
 await tap(q('#all li.letter')); await sleep(1000);
 await tap(item('#jump button', 'u')); await sleep(1200);
 
-await cap('segure um app pra <b>fixar na tela inicial</b>'); await sleep(500);
+await cap(TXT.pin); await sleep(500);
 await press(item('#all li', 'uber')); await sleep(1100);
 await tap(`${q('#menu')}.children[0]`); await sleep(1200);
 
-await cap('a busca só filtra — nada abre sozinho'); await sleep(300);
+await cap(TXT.search); await sleep(300);
 await tap(q('#q')); await type('ca'); await sleep(1300);
 await js(`$('q').value=''; renderAll(); $('q').blur()`); await sleep(300);
 await tap(`${q('.drawer')}.querySelector('.hint')`); await sleep(1300);
 
-await cap('<b>telefone</b>, <b>mensagens</b> e <b>notas</b> embutidos'); await sleep(500);
-await tap(item('#fav li', 'telefone1')); await sleep(1400);
+await cap(TXT.apps); await sleep(500);
+await tap(item('#fav li', await T('phone') + '1')); await sleep(1400);
 { const p = await center(q('#app-telefone .pivots')); await swipe(p[0] + 120, p[1], p[0] - 120, p[1]); await sleep(1000); await swipe(p[0] + 120, p[1], p[0] - 120, p[1]); }
 await sleep(700);
 for (const k of '11987') { await tap(`[...document.querySelectorAll('#keys button')].find(b=>b.firstChild.textContent===${JSON.stringify(k)})`, 80); }
 await sleep(900);
 await js(`back()`); await sleep(1300);
 
-await tap(item('#fav li', 'mensagens2')); await sleep(1400);
+await tap(item('#fav li', await T('messages') + '2')); await sleep(1400);
 await tap(`${q('#threads')}.children[0]`); await sleep(1300);
-await tap(q('#msg')); await type('combinado, até lá!'); await sleep(300);
+await tap(q('#msg')); await type(TXT.reply); await sleep(300);
 await tap(`${q('.compose')}.querySelector('.btn')`); await sleep(1300);
 await js(`back()`); await sleep(1100); await js(`back()`); await sleep(1300);
 
-await tap(item('#fav li', 'notas')); await sleep(1300);
+await tap(item('#fav li', await T('notes'))); await sleep(1300);
 await tap(q('#app-notas .fab')); await sleep(900);
-await type('lembrar: o LumiLauncher é open-source'); await sleep(1100);
+await type(TXT.note); await sleep(1100);
 await js(`back()`); await sleep(1200); await js(`back()`); await sleep(1300);
 
-await cap('e uma tela de ligação no mesmo estilo');
+await cap(TXT.call);
 await cdp('Page.navigate', { url: `${BASE}/call.html` }); await sleep(700);
-await js(STAGE); await js(`cap('e uma tela de ligação no mesmo estilo')`); await sleep(1600);
-await tap(item('button', 'atender')); await sleep(1500);
-await tap(item('button', 'viva-voz')); await sleep(900);
-await tap(item('button', 'encerrar')); await sleep(1600);
-await js(`cap('<b>LumiLauncher</b> · open-source')`); await sleep(2200);
+await js(STAGE); await cap(TXT.call); await sleep(1600);
+await tap(item('button', await T('answer'))); await sleep(1500);
+await tap(item('button', await T('speaker'))); await sleep(900);
+await tap(item('button', await T('end'))); await sleep(1600);
+await cap(TXT.end); await sleep(2200);
 
 await cdp('Page.stopScreencast'); await sleep(300);
 ws.close(); chrome.kill();
